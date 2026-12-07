@@ -4,6 +4,7 @@
   var SKEY = "maroor_admin_session";
   var session = null;      // {access_token, refresh_token, expires_at}
   var rows = [];           // كل العملاء
+  var prices = {};         // سعر كل خدمة (مفتاح = معرّف الخدمة)
   var tab = "pending";
   var loading = false;
 
@@ -110,15 +111,28 @@
   function loadAll() {
     if (loading) return Promise.resolve();
     loading = true;
-    return authApi("/rest/v1/maroor_clients?select=id,name,service,price,status,created_at,confirmed_at&order=created_at.desc&limit=1000")
-      .then(function (data) {
-        rows = data || [];
+    return Promise.all([
+      authApi("/rest/v1/maroor_clients?select=id,name,service,price,status,created_at,confirmed_at&order=created_at.desc&limit=1000"),
+      authApi("/rest/v1/maroor_service_prices?select=service,price")
+    ])
+      .then(function (res) {
+        rows = res[0] || [];
+        prices = {};
+        (res[1] || []).forEach(function (p) { prices[p.service] = Number(p.price || 0); });
         render();
+        renderPrices();
+        syncAddPrice();
       })
       .catch(function (e) {
         if (e.status !== 401) M.toast("مش قادر أجيب البيانات: " + e.message, "err");
       })
       .then(function () { loading = false; });
+  }
+
+  /* سعر الخدمة الأساسي — بالمعرّف مش بالاسم */
+  function priceFor(serviceId) {
+    var v = prices[serviceId];
+    return v === undefined || v === null || isNaN(v) ? 0 : v;
   }
 
   /* ---------- الرسم ---------- */
@@ -146,7 +160,7 @@
             '<span class="chip amber">' + esc(M.serviceLabel(r.service)) + "</span>" +
           "</div>" +
           '<div class="row">' +
-            '<input type="number" inputmode="decimal" min="0" step="1" placeholder="السعر (ج.م)" class="price-in">' +
+            '<input type="number" inputmode="decimal" min="0" step="1" placeholder="السعر (ج.م)" class="price-in" value="' + priceFor(r.service) + '">' +
             '<button class="btn small confirm-btn" type="button">تأكيد</button>' +
             '<button class="btn small danger del-btn" type="button">مسح</button>' +
           "</div>" +
@@ -258,6 +272,8 @@
       o.textContent = s.label;
       sel.appendChild(o);
     });
+    sel.addEventListener("change", syncAddPrice);
+    syncAddPrice();
   }
 
   $("addBtn").addEventListener("click", function () {
@@ -276,10 +292,59 @@
     }).then(function () {
       M.toast("تمت إضافة " + name, "ok");
       $("addName").value = "";
-      $("addPrice").value = "";
+      $("addPrice").value = priceFor(service);
       return loadAll();
     }).catch(function (err) {
       M.toast("الإضافة ماحصلتش: " + err.message, "err");
+    }).then(function () { btn.disabled = false; });
+  });
+
+  /* ---------- أسعار الخدمات ---------- */
+  function renderPrices() {
+    var list = $("pricesList");
+    if (!list) return;
+    if (list.contains(document.activeElement)) return;   // متلمسش الخانة وهو بيكتب
+    var h = "";
+    CFG.services.forEach(function (s) {
+      h += '<div class="prow" data-service="' + s.id + '">' +
+        '<span class="pname">' + esc(s.label) + '</span>' +
+        '<input type="number" class="price-in" inputmode="decimal" min="0" step="1" value="' + priceFor(s.id) + '">' +
+        '</div>';
+    });
+    list.innerHTML = h;
+  }
+
+  function syncAddPrice() {
+    var sel = $("addService");
+    if (!sel || !sel.value) return;
+    var inp = $("addPrice");
+    if (!inp) return;
+    inp.value = priceFor(sel.value);
+  }
+
+  $("savePricesBtn").addEventListener("click", function () {
+    var items = $("pricesList").querySelectorAll(".prow");
+    if (!items.length) { M.toast("مفيش خدمات", "err"); return; }
+    var body = [];
+    var now = new Date().toISOString();
+    Array.prototype.forEach.call(items, function (row) {
+      var id = row.dataset.service;
+      var val = row.querySelector("input").value;
+      body.push({ service: id, price: val === "" ? 0 : Number(val), updated_at: now });
+    });
+    var btn = $("savePricesBtn");
+    btn.disabled = true;
+    authApi("/rest/v1/maroor_service_prices", {
+      method: "POST",
+      prefer: "resolution=merge-duplicates,return=minimal",
+      body: body
+    }).then(function () {
+      body.forEach(function (b) { prices[b.service] = b.price; });
+      M.toast("تم حفظ أسعار الخدمات", "ok");
+      syncAddPrice();
+      render();
+    }).catch(function (err) {
+      M.toast("الحفظ ماحصلش: " + err.message, "err");
     }).then(function () { btn.disabled = false; });
   });
 
@@ -289,13 +354,18 @@
     $("tabPending").setAttribute("aria-selected", t === "pending" ? "true" : "false");
     $("tabConfirmed").setAttribute("aria-selected", t === "confirmed" ? "true" : "false");
     $("tabAdd").setAttribute("aria-selected", t === "add" ? "true" : "false");
+    $("tabPrices").setAttribute("aria-selected", t === "prices" ? "true" : "false");
     $("panelPending").classList.toggle("hidden", t !== "pending");
     $("panelConfirmed").classList.toggle("hidden", t !== "confirmed");
     $("panelAdd").classList.toggle("hidden", t !== "add");
+    $("panelPrices").classList.toggle("hidden", t !== "prices");
+    if (t === "add") syncAddPrice();
+    if (t === "prices") renderPrices();
   }
   $("tabPending").addEventListener("click", function () { setTab("pending"); });
   $("tabConfirmed").addEventListener("click", function () { setTab("confirmed"); });
   $("tabAdd").addEventListener("click", function () { setTab("add"); });
+  $("tabPrices").addEventListener("click", function () { setTab("prices"); });
 
   /* ---------- إكسل ---------- */
   function shortDate(iso) {

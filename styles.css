@@ -195,8 +195,15 @@ input::placeholder{color:#9aa8a3}
 .tabs{display:flex;gap:6px;background:#e9edec;padding:4px;border-radius:13px;margin-top:14px}
 .tabs button{
   flex:1;border:none;background:transparent;border-radius:10px;
-  padding:10px 6px;font-size:13.5px;font-weight:700;color:#4a5a55;
+  padding:10px 4px;font-size:12.5px;font-weight:700;color:#4a5a55;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
 }
+
+/* أسعار الخدمات */
+.prow{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
+.prow:last-child{border-bottom:none}
+.prow .pname{flex:1;font-size:14.5px;font-weight:600;line-height:1.35}
+.prow input{max-width:118px;text-align:center}
 .tabs button[aria-selected=true]{background:#fff;color:var(--green-dark);box-shadow:0 1px 3px rgba(0,0,0,.08)}
 
 /* ===== كارت الانتظار ===== */

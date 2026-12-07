@@ -63,3 +63,26 @@ create policy "maroor admin all"
   to authenticated
   using (public.is_maroor_admin())
   with check (public.is_maroor_admin());
+
+-- أسعار الخدمات (الأدمن بس — الصفحة العامة ملهاش أي صلاحية هنا)
+create table if not exists public.maroor_service_prices (
+  service text primary key check (service in ('transfer_public','transfer_weight','renew_normal','renew_weight')),
+  price numeric(10,2) not null default 0 check (price >= 0),
+  updated_at timestamptz not null default now()
+);
+
+alter table public.maroor_service_prices enable row level security;
+
+grant select, insert, update, delete on public.maroor_service_prices to authenticated;
+
+drop policy if exists "maroor admin prices" on public.maroor_service_prices;
+create policy "maroor admin prices"
+  on public.maroor_service_prices
+  for all
+  to authenticated
+  using (public.is_maroor_admin())
+  with check (public.is_maroor_admin());
+
+insert into public.maroor_service_prices (service, price) values
+  ('transfer_public', 0), ('transfer_weight', 0), ('renew_normal', 0), ('renew_weight', 0)
+on conflict (service) do nothing;

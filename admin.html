@@ -52,6 +52,7 @@
       <button role="tab" id="tabPending" aria-selected="true" type="button">مستني التأكيد (<span id="cntPending">0</span>)</button>
       <button role="tab" id="tabConfirmed" aria-selected="false" type="button">العملاء (<span id="cntConfirmed">0</span>)</button>
       <button role="tab" id="tabAdd" aria-selected="false" type="button">إضافة عميل</button>
+      <button role="tab" id="tabPrices" aria-selected="false" type="button">الأسعار</button>
     </div>
 
     <!-- مستني التأكيد -->
@@ -85,8 +86,19 @@
       <div class="spacer"></div>
       <label class="field" for="addPrice">السعر (ج.م)</label>
       <input id="addPrice" type="number" inputmode="decimal" min="0" step="1" placeholder="0">
+      <p class="hint" style="margin:6px 0 0">السعر بيتحط لوحده من سعر الخدمة، وتقدر تغيّره للعميل ده بس.</p>
       <div class="spacer"></div>
       <button class="btn" id="addBtn" type="button">إضافة العميل</button>
+    </section>
+
+    <!-- أسعار الخدمات -->
+    <section class="card hidden" id="panelPrices">
+      <h2><span class="dot"></span> أسعار الخدمات</h2>
+      <p class="hint">السعر الأساسي لكل خدمة. بيتحط أوتوماتيك وقت تأكيد العميل أو إضافته، وتقدر تغيّره للعميل الواحد.</p>
+      <div id="pricesList"></div>
+      <div class="bar">
+        <button class="btn" id="savePricesBtn" type="button">حفظ الأسعار</button>
+      </div>
     </section>
 
     <div class="bar">
