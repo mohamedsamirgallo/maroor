@@ -121,7 +121,6 @@
         (res[1] || []).forEach(function (p) { prices[p.service] = Number(p.price || 0); });
         render();
         renderPrices();
-        syncAddPrice();
         if (sheetName) renderSheet();
       })
       .catch(function (e) {
@@ -305,39 +304,92 @@
     }
   });
 
-  /* ---------- إضافة عميل ---------- */
-  function fillServices() {
-    var sel = $("addService");
-    sel.innerHTML = "";
-    CFG.services.forEach(function (s) {
-      var o = document.createElement("option");
-      o.value = s.id;
-      o.textContent = s.label;
-      sel.appendChild(o);
-    });
-    sel.addEventListener("change", syncAddPrice);
-    syncAddPrice();
+  /* ---------- إضافة عميل (أكتر من خدمة بسعر لكل واحدة) ---------- */
+  function rowHtml(serviceId, price) {
+    var opts = CFG.services.map(function (s) {
+      return '<option value="' + esc(s.id) + '"' + (s.id === serviceId ? " selected" : "") + ">" + esc(s.label) + "</option>";
+    }).join("");
+    return '<div class="arow">' +
+      '<select class="svc-sel">' + opts + "</select>" +
+      '<input type="number" class="price-in" inputmode="decimal" min="0" step="1" value="' + (price == null ? "" : price) + '">' +
+      '<button class="btn small danger row-del" type="button" aria-label="شيل">×</button>' +
+    "</div>";
   }
+
+  function addRow(serviceId, price) {
+    var box = $("addRows");
+    if (box.children.length >= CFG.services.length) { M.toast("الأربع خدمات خلصوا", "err"); return; }
+    var used = Array.prototype.map.call(box.querySelectorAll(".svc-sel"), function (x) { return x.value; });
+    var svc = serviceId;
+    if (!svc) {
+      for (var i = 0; i < CFG.services.length; i++) {
+        if (used.indexOf(CFG.services[i].id) === -1) { svc = CFG.services[i].id; break; }
+      }
+    }
+    var name = ($("addName").value || "").trim();
+    var p = price != null ? price : clientPrice(name, svc);
+    var div = document.createElement("div");
+    div.innerHTML = rowHtml(svc, p);
+    var row = div.firstChild;
+    row.querySelector(".svc-sel").addEventListener("change", function () {
+      var n = ($("addName").value || "").trim();
+      row.querySelector(".price-in").value = clientPrice(n, row.querySelector(".svc-sel").value);
+    });
+    row.querySelector(".row-del").addEventListener("click", function () {
+      if ($("addRows").children.length <= 1) { M.toast("لازم خدمة واحدة على الأقل", "err"); return; }
+      row.remove();
+    });
+    box.appendChild(row);
+  }
+
+  $("addRowBtn").addEventListener("click", function () { addRow(); });
+
+  $("addName").addEventListener("change", function () {
+    var n = ($("addName").value || "").trim();
+    Array.prototype.forEach.call($("addRows").children, function (row) {
+      var svc = row.querySelector(".svc-sel").value;
+      row.querySelector(".price-in").value = clientPrice(n, svc);
+    });
+  });
 
   $("addBtn").addEventListener("click", function () {
     var name = ($("addName").value || "").trim().replace(/\s+/g, " ");
     var phone = ($("addPhone").value || "").replace(/[^\d+]/g, "").replace(/^\+/, "");
-    var service = $("addService").value;
-    var priceVal = $("addPrice").value;
     if (name.length < 2) { M.toast("اكتب اسم العميل", "err"); return; }
-    if (priceVal === "") { M.toast("اكتب السعر", "err"); return; }
+
+    var items = [], seen = {};
+    Array.prototype.forEach.call($("addRows").children, function (row) {
+      var svc = row.querySelector(".svc-sel").value;
+      var val = row.querySelector(".price-in").value;
+      if (seen[svc]) return;
+      if (val === "" || Number(val) < 0) return;
+      seen[svc] = true;
+      items.push({ service: svc, price: Number(val) });
+    });
+    if (!items.length) { M.toast("حدد خدمة وسعرها", "err"); return; }
+
     var btn = $("addBtn");
     btn.disabled = true;
     var now = new Date().toISOString();
-    authApi("/rest/v1/maroor_clients", {
-      method: "POST",
-      prefer: "return=minimal",
-      body: { name: name, phone: phone || null, service: service, price: Number(priceVal), status: "confirmed", confirmed_at: now }
-    }).then(function () {
-      M.toast("تمت إضافة " + name, "ok");
+    var chain = Promise.resolve();
+    items.forEach(function (it) {
+      chain = chain.then(function () {
+        return authApi("/rest/v1/maroor_clients", {
+          method: "POST",
+          prefer: "return=minimal",
+          body: {
+            name: name, phone: phone || null, service: it.service, price: it.price,
+            status: "confirmed", confirmed_at: now, created_by_name: "الإدارة"
+          }
+        });
+      });
+    });
+    chain.then(function () {
+      M.toast("تمت إضافة " + name + " (" + items.length + " خدمة)", "ok");
       $("addName").value = "";
       $("addPhone").value = "";
-      $("addPrice").value = priceFor(service);
+      $("addRows").innerHTML = "";
+      addRow();
       return loadAll();
     }).catch(function (err) {
       M.toast("الإضافة ماحصلتش: " + err.message, "err");
@@ -357,14 +409,6 @@
         '</div>';
     });
     list.innerHTML = h;
-  }
-
-  function syncAddPrice() {
-    var sel = $("addService");
-    if (!sel || !sel.value) return;
-    var inp = $("addPrice");
-    if (!inp) return;
-    inp.value = priceFor(sel.value);
   }
 
   $("savePricesBtn").addEventListener("click", function () {
@@ -395,7 +439,6 @@
         if (Number(inp.value) === Number(oldPrices[svc] || 0)) inp.value = priceFor(svc);
       });
       M.toast("تم حفظ أسعار الخدمات", "ok");
-      syncAddPrice();
       render();
     }).catch(function (err) {
       M.toast("الحفظ ماحصلش: " + err.message, "err");
@@ -558,7 +601,6 @@
     $("panelConfirmed").classList.toggle("hidden", t !== "confirmed");
     $("panelAdd").classList.toggle("hidden", t !== "add");
     $("panelPrices").classList.toggle("hidden", t !== "prices");
-    if (t === "add") syncAddPrice();
     if (t === "prices") renderPrices();
   }
   $("tabPending").addEventListener("click", function () { setTab("pending"); });
@@ -671,7 +713,7 @@
   document.getElementById("appLogo").innerHTML = window.MAROOR_ICONS.road;
   document.getElementById("officeName").textContent = CFG.officeName;
   document.getElementById("excelIcon").innerHTML = "";
-  fillServices();
+  addRow();
 
   if (loadSession()) {
     token().then(function () { showApp(); }).catch(function () { saveSession(null); showLogin(); });

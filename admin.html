@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=202612080">
+<link rel="stylesheet" href="styles.css?v=202612081">
 </head>
 <body>
 
@@ -85,12 +85,10 @@
       <label class="field" for="addPhone">رقم التليفون (اختياري)</label>
       <input id="addPhone" type="tel" inputmode="tel" placeholder="01xxxxxxxxx" maxlength="15">
       <div class="spacer"></div>
-      <label class="field" for="addService">الخدمة</label>
-      <select id="addService"></select>
-      <div class="spacer"></div>
-      <label class="field" for="addPrice">السعر (ج.م)</label>
-      <input id="addPrice" type="number" inputmode="decimal" min="0" step="1" placeholder="0">
-      <p class="hint" style="margin:6px 0 0">السعر بيتحط لوحده من سعر الخدمة، وتقدر تغيّره للعميل ده بس.</p>
+      <label class="field">الخدمات والأسعار</label>
+      <div id="addRows"></div>
+      <button class="btn secondary small" id="addRowBtn" type="button" style="width:100%">+ زود خدمة</button>
+      <p class="hint" style="margin:8px 0 0">كل خدمة بسعرها. السعر بيتحط لوحده (سعر العميل لو ليه سعر قبل كده، وإلا سعر الخدمة) وتقدر تغيّره.</p>
       <div class="spacer"></div>
       <button class="btn" id="addBtn" type="button">إضافة العميل</button>
     </section>
@@ -137,10 +135,10 @@
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-<script src="config.js?v=202612080"></script>
-<script src="icons.js?v=202612080"></script>
-<script src="common.js?v=202612080"></script>
-<script src="xlsx.js?v=202612080"></script>
-<script src="admin.js?v=202612080"></script>
+<script src="config.js?v=202612081"></script>
+<script src="icons.js?v=202612081"></script>
+<script src="common.js?v=202612081"></script>
+<script src="xlsx.js?v=202612081"></script>
+<script src="admin.js?v=202612081"></script>
 </body>
 </html>
