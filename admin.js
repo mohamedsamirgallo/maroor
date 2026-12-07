@@ -1,0 +1,407 @@
+/* ===== لوحة الإدارة ===== */
+(function () {
+  var M = window.Maroor, CFG = M.cfg;
+  var SKEY = "maroor_admin_session";
+  var session = null;      // {access_token, refresh_token, expires_at}
+  var rows = [];           // كل العملاء
+  var tab = "pending";
+  var loading = false;
+
+  var $ = function (id) { return document.getElementById(id); };
+
+  /* ---------- أدوات ---------- */
+  function esc(s) {
+    return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    });
+  }
+
+  function saveSession(s) {
+    session = s;
+    if (s) localStorage.setItem(SKEY, JSON.stringify(s));
+    else localStorage.removeItem(SKEY);
+  }
+
+  function loadSession() {
+    try {
+      var s = JSON.parse(localStorage.getItem(SKEY) || "null");
+      if (s && s.access_token) { session = s; return true; }
+    } catch (e) {}
+    return false;
+  }
+
+  /* ---------- المصادقة ---------- */
+  function login(password) {
+    return fetch(CFG.supabaseUrl + "/auth/v1/token?grant_type=password", {
+      method: "POST",
+      headers: { "apikey": CFG.supabaseKey, "Content-Type": "application/json" },
+      body: JSON.stringify({ email: CFG.adminEmail, password: password })
+    }).then(function (res) {
+      return res.json().then(function (d) {
+        if (!res.ok) {
+          var msg = d.error_description || d.msg || d.message || "بيانات الدخول غلط";
+          throw new Error(msg);
+        }
+        return d;
+      });
+    }).then(function (d) {
+      saveSession({
+        access_token: d.access_token,
+        refresh_token: d.refresh_token,
+        expires_at: Date.now() + (d.expires_in || 3600) * 1000
+      });
+      return d;
+    });
+  }
+
+  function refreshToken() {
+    if (!session || !session.refresh_token) return Promise.reject(new Error("no session"));
+    return fetch(CFG.supabaseUrl + "/auth/v1/token?grant_type=refresh_token", {
+      method: "POST",
+      headers: { "apikey": CFG.supabaseKey, "Content-Type": "application/json" },
+      body: JSON.stringify({ refresh_token: session.refresh_token })
+    }).then(function (res) {
+      return res.json().then(function (d) {
+        if (!res.ok) throw new Error(d.error_description || "الجلسة انتهت");
+        saveSession({
+          access_token: d.access_token,
+          refresh_token: d.refresh_token,
+          expires_at: Date.now() + (d.expires_in || 3600) * 1000
+        });
+      });
+    });
+  }
+
+  function token() {
+    if (!session) return Promise.reject(new Error("no session"));
+    if (Date.now() < session.expires_at - 60000) return Promise.resolve(session.access_token);
+    return refreshToken().then(function () { return session.access_token; });
+  }
+
+  function authApi(path, opts) {
+    opts = opts || {};
+    return token().then(function (t) {
+      opts.token = t;
+      return M.api(path, opts);
+    }).catch(function (e) {
+      if (e.status === 401 || /jwt|session|token/i.test(e.message || "")) {
+        saveSession(null);
+        showLogin();
+      }
+      throw e;
+    });
+  }
+
+  /* ---------- الشاشات ---------- */
+  function showLogin() {
+    $("appView").classList.add("hidden");
+    $("loginView").classList.remove("hidden");
+    $("adminPass").value = "";
+    setTimeout(function () { $("adminPass").focus(); }, 80);
+  }
+
+  function showApp() {
+    $("loginView").classList.add("hidden");
+    $("appView").classList.remove("hidden");
+    loadAll();
+  }
+
+  /* ---------- تحميل البيانات ---------- */
+  function loadAll() {
+    if (loading) return Promise.resolve();
+    loading = true;
+    return authApi("/rest/v1/maroor_clients?select=id,name,service,price,status,created_at,confirmed_at&order=created_at.desc&limit=1000")
+      .then(function (data) {
+        rows = data || [];
+        render();
+      })
+      .catch(function (e) {
+        if (e.status !== 401) M.toast("مش قادر أجيب البيانات: " + e.message, "err");
+      })
+      .then(function () { loading = false; });
+  }
+
+  /* ---------- الرسم ---------- */
+  function render() {
+    var pending = rows.filter(function (r) { return r.status === "pending"; });
+    var confirmed = rows.filter(function (r) { return r.status === "confirmed"; });
+    var total = confirmed.reduce(function (a, r) { return a + Number(r.price || 0); }, 0);
+
+    $("statMoney").textContent = M.money(total);
+    $("statConfirmed").textContent = confirmed.length;
+    $("statPending").textContent = pending.length;
+    $("cntPending").textContent = pending.length;
+    $("cntConfirmed").textContent = confirmed.length;
+
+    /* مستني التأكيد */
+    if (!pending.length) {
+      $("pendingList").innerHTML = '<p class="empty">مفيش حد مستني التأكيد.</p>';
+    } else {
+      var h = "";
+      pending.forEach(function (r) {
+        h += '<div class="pend" data-id="' + r.id + '">' +
+          '<div class="head">' +
+            '<div><div class="nm">' + esc(r.name) + '</div>' +
+            '<div class="when">' + esc(M.fmtDate(r.created_at)) + " · " + esc(M.fmtTime(r.created_at)) + "</div></div>" +
+            '<span class="chip amber">' + esc(M.serviceLabel(r.service)) + "</span>" +
+          "</div>" +
+          '<div class="row">' +
+            '<input type="number" inputmode="decimal" min="0" step="1" placeholder="السعر (ج.م)" class="price-in">' +
+            '<button class="btn small confirm-btn" type="button">تأكيد</button>' +
+            '<button class="btn small danger del-btn" type="button">مسح</button>' +
+          "</div>" +
+        "</div>";
+      });
+      $("pendingList").innerHTML = h;
+    }
+
+    /* العملاء المؤكدين */
+    if (!confirmed.length) {
+      $("confirmedList").innerHTML = '<p class="empty">مفيش عملاء مؤكدين لسه.</p>';
+    } else {
+      var h2 = "";
+      confirmed.forEach(function (r) {
+        h2 += '<div class="adm" data-id="' + r.id + '">' +
+          '<div class="head">' +
+            '<span class="chip">' + esc(M.serviceLabel(r.service)) + "</span>" +
+            '<span class="when" style="font-size:12px;color:#66756f">' + esc(M.fmtDate(r.created_at)) + "</span>" +
+          "</div>" +
+          '<div class="grid2">' +
+            '<input type="text" class="name-in" value="' + esc(r.name) + '" maxlength="60">' +
+            '<input type="number" class="price-in" inputmode="decimal" min="0" step="1" value="' + (r.price == null ? "" : r.price) + '">' +
+          "</div>" +
+          '<div class="actions">' +
+            '<button class="btn small save-btn" type="button">حفظ</button>' +
+            '<button class="btn small danger del-btn" type="button">مسح</button>' +
+          "</div>" +
+        "</div>";
+      });
+      $("confirmedList").innerHTML = h2;
+    }
+  }
+
+  /* ---------- أحداث القايمة ---------- */
+  $("pendingList").addEventListener("click", function (e) {
+    var card = e.target.closest(".pend");
+    if (!card) return;
+    var id = card.dataset.id;
+
+    if (e.target.classList.contains("confirm-btn")) {
+      var priceVal = card.querySelector(".price-in").value;
+      if (priceVal === "" || Number(priceVal) < 0) {
+        M.toast("اكتب سعر العميل الأول", "err");
+        card.querySelector(".price-in").focus();
+        return;
+      }
+      e.target.disabled = true;
+      authApi("/rest/v1/maroor_clients?id=eq." + encodeURIComponent(id), {
+        method: "PATCH",
+        prefer: "return=minimal",
+        body: { status: "confirmed", price: Number(priceVal), confirmed_at: new Date().toISOString() }
+      }).then(function () {
+        M.toast("تم تأكيد العميل وظهوره في القايمة", "ok");
+        return loadAll();
+      }).catch(function (err) {
+        e.target.disabled = false;
+        M.toast("التأكيد ماحصلش: " + err.message, "err");
+      });
+    }
+
+    if (e.target.classList.contains("del-btn")) {
+      if (!confirm("متأكد إنك عايز تمسح التسجيل ده؟")) return;
+      e.target.disabled = true;
+      authApi("/rest/v1/maroor_clients?id=eq." + encodeURIComponent(id), { method: "DELETE" })
+        .then(function () { M.toast("تم المسح", "ok"); return loadAll(); })
+        .catch(function (err) { e.target.disabled = false; M.toast("المسح ماحصلش: " + err.message, "err"); });
+    }
+  });
+
+  $("confirmedList").addEventListener("click", function (e) {
+    var card = e.target.closest(".adm");
+    if (!card) return;
+    var id = card.dataset.id;
+    var name = (card.querySelector(".name-in").value || "").trim().replace(/\s+/g, " ");
+    var priceVal = card.querySelector(".price-in").value;
+
+    if (e.target.classList.contains("save-btn")) {
+      if (name.length < 2) { M.toast("الاسم قصير", "err"); return; }
+      e.target.disabled = true;
+      authApi("/rest/v1/maroor_clients?id=eq." + encodeURIComponent(id), {
+        method: "PATCH",
+        prefer: "return=minimal",
+        body: { name: name, price: priceVal === "" ? null : Number(priceVal) }
+      }).then(function () {
+        M.toast("تم الحفظ", "ok");
+        return loadAll();
+      }).catch(function (err) {
+        e.target.disabled = false;
+        M.toast("الحفظ ماحصلش: " + err.message, "err");
+      });
+    }
+
+    if (e.target.classList.contains("del-btn")) {
+      if (!confirm("متأكد إنك عايز تمسح " + name + "؟")) return;
+      e.target.disabled = true;
+      authApi("/rest/v1/maroor_clients?id=eq." + encodeURIComponent(id), { method: "DELETE" })
+        .then(function () { M.toast("تم المسح", "ok"); return loadAll(); })
+        .catch(function (err) { e.target.disabled = false; M.toast("المسح ماحصلش: " + err.message, "err"); });
+    }
+  });
+
+  /* ---------- إضافة عميل ---------- */
+  function fillServices() {
+    var sel = $("addService");
+    sel.innerHTML = "";
+    CFG.services.forEach(function (s) {
+      var o = document.createElement("option");
+      o.value = s.id;
+      o.textContent = s.label;
+      sel.appendChild(o);
+    });
+  }
+
+  $("addBtn").addEventListener("click", function () {
+    var name = ($("addName").value || "").trim().replace(/\s+/g, " ");
+    var service = $("addService").value;
+    var priceVal = $("addPrice").value;
+    if (name.length < 2) { M.toast("اكتب اسم العميل", "err"); return; }
+    if (priceVal === "") { M.toast("اكتب السعر", "err"); return; }
+    var btn = $("addBtn");
+    btn.disabled = true;
+    var now = new Date().toISOString();
+    authApi("/rest/v1/maroor_clients", {
+      method: "POST",
+      prefer: "return=minimal",
+      body: { name: name, service: service, price: Number(priceVal), status: "confirmed", confirmed_at: now }
+    }).then(function () {
+      M.toast("تمت إضافة " + name, "ok");
+      $("addName").value = "";
+      $("addPrice").value = "";
+      return loadAll();
+    }).catch(function (err) {
+      M.toast("الإضافة ماحصلتش: " + err.message, "err");
+    }).then(function () { btn.disabled = false; });
+  });
+
+  /* ---------- التابات ---------- */
+  function setTab(t) {
+    tab = t;
+    $("tabPending").setAttribute("aria-selected", t === "pending" ? "true" : "false");
+    $("tabConfirmed").setAttribute("aria-selected", t === "confirmed" ? "true" : "false");
+    $("tabAdd").setAttribute("aria-selected", t === "add" ? "true" : "false");
+    $("panelPending").classList.toggle("hidden", t !== "pending");
+    $("panelConfirmed").classList.toggle("hidden", t !== "confirmed");
+    $("panelAdd").classList.toggle("hidden", t !== "add");
+  }
+  $("tabPending").addEventListener("click", function () { setTab("pending"); });
+  $("tabConfirmed").addEventListener("click", function () { setTab("confirmed"); });
+  $("tabAdd").addEventListener("click", function () { setTab("add"); });
+
+  /* ---------- إكسل ---------- */
+  function buildExcel() {
+    var confirmed = rows.filter(function (r) { return r.status === "confirmed"; });
+    var byService = {};
+    CFG.services.forEach(function (s) { byService[s.id] = { count: 0, total: 0 }; });
+    var grand = 0;
+
+    var listRows = [
+      { cells: ["م", "اسم العميل", "الخدمة", "السعر (ج.م)", "التاريخ", "الحالة"].map(function (x) { return { v: x, b: true }; }) }
+    ];
+
+    confirmed.slice().sort(function (a, b) { return new Date(a.created_at) - new Date(b.created_at); })
+      .forEach(function (r, i) {
+        var price = Number(r.price || 0);
+        grand += price;
+        if (byService[r.service]) { byService[r.service].count++; byService[r.service].total += price; }
+        listRows.push([i + 1, r.name, M.serviceLabel(r.service), price, M.fmtDate(r.created_at), "مؤكد"]);
+      });
+
+    listRows.push([]);
+    listRows.push([{ v: "الإجمالي العام", b: true }, "", "", { v: grand, b: true }, "", ""]);
+    listRows.push([]);
+    listRows.push([{ v: "الإجمالي لكل خدمة", b: true }, "", "", "", "", ""]);
+    listRows.push([{ v: "الخدمة", b: true }, { v: "عدد العملاء", b: true }, { v: "الإجمالي (ج.م)", b: true }, "", "", ""]);
+    CFG.services.forEach(function (s) {
+      var agg = byService[s.id];
+      listRows.push([s.label, agg.count, agg.total, "", "", ""]);
+    });
+
+    var summaryRows = [
+      { cells: ["الخدمة", "عدد العملاء", "الإجمالي (ج.م)"].map(function (x) { return { v: x, b: true }; }) }
+    ];
+    CFG.services.forEach(function (s) {
+      var agg = byService[s.id];
+      summaryRows.push([s.label, agg.count, agg.total]);
+    });
+    summaryRows.push([]);
+    summaryRows.push([{ v: "إجمالي العملاء", b: true }, { v: confirmed.length, b: true }, ""]);
+    summaryRows.push([{ v: "إجمالي التحصيل", b: true }, "", { v: grand, b: true }]);
+
+    var wb = window.MaroorXlsx.build([
+      { name: "العملاء", rows: listRows, cols: [6, 26, 24, 14, 20, 10] },
+      { name: "الإجماليات", rows: summaryRows, cols: [28, 14, 18] }
+    ]);
+
+    var d = new Date();
+    var stamp = d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+    var a = document.createElement("a");
+    a.href = URL.createObjectURL(wb);
+    a.download = "عملاء-مكتب-المرور-" + stamp + ".xlsx";
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
+  }
+
+  $("excelBtn").addEventListener("click", function () {
+    if (!rows.length) { M.toast("مفيش بيانات لسه", "err"); return; }
+    try { buildExcel(); M.toast("تم تحميل ملف الإكسل", "ok"); }
+    catch (e) { M.toast("حصلت مشكلة في الإكسل: " + e.message, "err"); }
+  });
+
+  /* ---------- الدخول والخروج ---------- */
+  $("loginBtn").addEventListener("click", function () {
+    var pass = $("adminPass").value;
+    if (!pass) { $("loginErr").textContent = "اكتب الباسورد"; return; }
+    $("loginBtn").disabled = true;
+    $("loginErr").textContent = "";
+    login(pass).then(function () {
+      showApp();
+    }).catch(function (e) {
+      $("loginErr").textContent = "الباسورد غلط. جرّب تاني.";
+    }).then(function () {
+      $("loginBtn").disabled = false;
+    });
+  });
+
+  $("adminPass").addEventListener("keydown", function (e) {
+    if (e.key === "Enter") { e.preventDefault(); $("loginBtn").click(); }
+  });
+
+  $("logoutBtn").addEventListener("click", function () {
+    saveSession(null);
+    rows = [];
+    showLogin();
+  });
+
+  $("refreshBtn").addEventListener("click", function () {
+    M.toast("بيتحدث…");
+    loadAll().then(function () { M.toast("تم التحديث", "ok"); });
+  });
+
+  /* ---------- بدء ---------- */
+  document.getElementById("loginLogo").innerHTML = window.MAROOR_ICONS.road;
+  document.getElementById("appLogo").innerHTML = window.MAROOR_ICONS.road;
+  document.getElementById("officeName").textContent = CFG.officeName;
+  document.getElementById("excelIcon").innerHTML = "";
+  fillServices();
+
+  if (loadSession()) {
+    token().then(function () { showApp(); }).catch(function () { saveSession(null); showLogin(); });
+  } else {
+    showLogin();
+  }
+
+  setInterval(function () {
+    if (!$("appView").classList.contains("hidden") && document.visibilityState === "visible") loadAll();
+  }, 45000);
+})();
