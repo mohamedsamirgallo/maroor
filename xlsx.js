@@ -116,7 +116,9 @@
     var out = [];
     out.push('<?xml version="1.0" encoding="UTF-8" standalone="yes"?>');
     out.push('<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">');
-    out.push('<sheetViews><sheetView rightToLeft="1" workbookViewId="0"/></sheetViews>');
+    out.push('<sheetViews><sheetView rightToLeft="1" workbookViewId="0">' +
+      (sheet.freeze ? '<pane ySplit="' + sheet.freeze + '" topLeftCell="A' + (sheet.freeze + 1) + '" activePane="bottomLeft" state="frozen"/>' : '') +
+      '</sheetView></sheetViews>');
     out.push('<sheetFormatPr defaultRowHeight="19"/>');
     if (sheet.cols && sheet.cols.length) {
       out.push("<cols>");
