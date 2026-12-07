@@ -134,14 +134,16 @@
     $btn.disabled = true;
     $label.textContent = "بيتسجل…";
 
-    M.api("/rest/v1/maroor_clients", {
+    var w = who() || {};
+    M.api("/rest/v1/rpc/maroor_add_transaction", {
       method: "POST",
-      prefer: "return=representation",
-      body: { name: name, phone: phone, service: chosen, created_by_name: (who() || {}).name || null, created_by_phone: (who() || {}).phone || null }
-    }).then(function (res) {
-      var row = res && res[0];
+      body: {
+        p_name: name, p_phone: phone, p_service: chosen,
+        p_creator_name: w.name || null, p_creator_phone: w.phone || null
+      }
+    }).then(function (id) {
       M.toast("تم تسجيل " + name + " — مستني تأكيد المكتب", "ok");
-      if (row) askConfirm(row.id, name, chosen);
+      if (id) askConfirm(id, name, chosen);
       $name.value = "";
       $phone.value = "";
       chosen = null;
@@ -259,14 +261,16 @@
     if (!btn || btn.disabled || !sheetClient) return;
     var svc = btn.dataset.svc;
     btn.disabled = true;
-    M.api("/rest/v1/maroor_clients", {
+    var w = who() || {};
+    M.api("/rest/v1/rpc/maroor_add_transaction", {
       method: "POST",
-      prefer: "return=representation",
-      body: { name: sheetClient, service: svc, created_by_name: (who() || {}).name || null, created_by_phone: (who() || {}).phone || null }
-    }).then(function (res) {
-      var row = res && res[0];
+      body: {
+        p_name: sheetClient, p_service: svc,
+        p_creator_name: w.name || null, p_creator_phone: w.phone || null
+      }
+    }).then(function (id) {
       M.toast("اتسجلت " + M.serviceLabel(svc) + " لـ " + sheetClient + " — مستني تأكيد المكتب", "ok");
-      if (row) askConfirm(row.id, sheetClient, svc);
+      if (id) askConfirm(id, sheetClient, svc);
       btn.classList.add("is-done");
       var lbl = btn.querySelector(".qlbl");
       if (lbl && !lbl.dataset.orig) { lbl.dataset.orig = lbl.textContent; }
