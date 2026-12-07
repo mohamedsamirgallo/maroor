@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=20261208f">
+<link rel="stylesheet" href="styles.css?v=202612080">
 </head>
 <body>
 
@@ -51,6 +51,9 @@
   <section class="card hidden" id="confirmCard">
     <h2><span class="dot" style="background:#c2760c"></span> معاملة مستنية التأكيد</h2>
     <p class="hint" id="confirmText">لو انت المسؤول، اكتب باسورد التأكيد عشان المعاملة تتأكد وتظهر في القايمة.</p>
+    <label class="field" for="confirmPrice">السعر (ج.م)</label>
+    <input id="confirmPrice" type="number" inputmode="decimal" min="0" step="1" placeholder="0">
+    <div class="spacer"></div>
     <label class="field" for="confirmPass">باسورد التأكيد</label>
     <input id="confirmPass" type="password" autocomplete="off" placeholder="••••••" enterkeyhint="go">
     <p class="err-msg" id="confirmErr"></p>
@@ -117,9 +120,9 @@
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-<script src="config.js?v=20261208f"></script>
-<script src="icons.js?v=20261208f"></script>
-<script src="common.js?v=20261208f"></script>
-<script src="app.js?v=20261208f"></script>
+<script src="config.js?v=202612080"></script>
+<script src="icons.js?v=202612080"></script>
+<script src="common.js?v=202612080"></script>
+<script src="app.js?v=202612080"></script>
 </body>
 </html>

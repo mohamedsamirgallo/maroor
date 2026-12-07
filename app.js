@@ -23,6 +23,7 @@
   var $confirmCard = document.getElementById("confirmCard");
   var $confirmText = document.getElementById("confirmText");
   var $confirmPass = document.getElementById("confirmPass");
+  var $confirmPrice = document.getElementById("confirmPrice");
   var $confirmBtn = document.getElementById("confirmBtn");
   var $confirmErr = document.getElementById("confirmErr");
   var pendingId = null;
@@ -309,6 +310,13 @@
     $confirmText.textContent = name + " — " + M.serviceLabel(svc) + ". لو انت المسؤول اكتب باسورد التأكيد عشان تتأكد.";
     $confirmErr.textContent = "";
     $confirmPass.value = "";
+    $confirmPrice.value = "";
+    M.api("/rest/v1/rpc/maroor_client_price", {
+      method: "POST",
+      body: { p_name: name, p_service: svc }
+    }).then(function (p) {
+      if (pendingId === id && (p || p === 0)) $confirmPrice.value = p;
+    }).catch(function () {});
     $confirmCard.classList.remove("hidden");
     $confirmCard.scrollIntoView({ behavior: "smooth", block: "center" });
   }
@@ -321,7 +329,11 @@
     $confirmErr.textContent = "";
     M.api("/rest/v1/rpc/maroor_confirm", {
       method: "POST",
-      body: { p_id: pendingId, p_password: pass }
+      body: {
+        p_id: pendingId,
+        p_password: pass,
+        p_price: $confirmPrice.value === "" ? null : Number($confirmPrice.value)
+      }
     }).then(function (res) {
       if (res && res.ok) {
         M.toast("تم تأكيد المعاملة", "ok");

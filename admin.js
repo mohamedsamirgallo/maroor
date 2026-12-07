@@ -136,6 +136,19 @@
     return v === undefined || v === null || isNaN(v) ? 0 : v;
   }
 
+  /* سعر العميل لنفس الخدمة: آخر سعر مؤكد ليه، وإلا سعر الخدمة الأساسي */
+  function clientPrice(name, service) {
+    var k = M.normName(name);
+    var best = null;
+    rows.forEach(function (r) {
+      if (r.status !== "confirmed" || r.service !== service || r.price == null) return;
+      if (M.normName(r.name) !== k) return;
+      var t = new Date(r.confirmed_at || r.created_at).getTime();
+      if (!best || t > best.t) best = { t: t, p: Number(r.price) };
+    });
+    return best ? best.p : priceFor(service);
+  }
+
   /* ---------- الرسم ---------- */
   function render() {
     var pending = rows.filter(function (r) { return r.status === "pending"; });
@@ -164,7 +177,7 @@
             '<span class="chip amber">' + esc(M.serviceLabel(r.service)) + "</span>" +
           "</div>" +
           '<div class="row">' +
-            '<input type="number" inputmode="decimal" min="0" step="1" placeholder="السعر (ج.م)" class="price-in" value="' + priceFor(r.service) + '">' +
+            '<input type="number" inputmode="decimal" min="0" step="1" placeholder="السعر (ج.م)" class="price-in" value="' + clientPrice(r.name, r.service) + '">' +
             '<button class="btn small confirm-btn" type="button">تأكيد</button>' +
             '<button class="btn small danger del-btn" type="button">مسح</button>' +
           "</div>" +
@@ -446,7 +459,7 @@
           '<span class="tx-date">' + esc(M.fmtDate(r.created_at)) + " · " + esc(M.fmtTime(r.created_at)) + "</span>" +
         "</span>" +
         '<span class="tx-act">' +
-          '<input type="number" class="price-in" inputmode="decimal" min="0" step="1" value="' + priceFor(r.service) + '">' +
+          '<input type="number" class="price-in" inputmode="decimal" min="0" step="1" value="' + clientPrice(r.name, r.service) + '">' +
           '<button class="btn small confirm-btn" type="button">تأكيد</button>' +
         "</span>" +
       "</div>";
