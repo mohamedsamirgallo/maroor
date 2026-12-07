@@ -620,30 +620,41 @@
 
   function buildExcel() {
     var confirmed = rows.filter(function (r) { return r.status === "confirmed"; });
+    var pending = rows.filter(function (r) { return r.status === "pending"; });
     var byService = {};
     CFG.services.forEach(function (s) { byService[s.id] = { count: 0, total: 0 }; });
     var grand = 0;
 
     var listRows = [
-      { cells: ["م", "اسم العميل", "الخدمة", "السعر (ج.م)", "التاريخ", "الحالة"].map(function (x) { return { v: x, b: true }; }) }
+      { cells: ["م", "اسم العميل", "التليفون", "الخدمة", "السعر (ج.م)", "التاريخ", "الحالة", "اللي سجّلها", "تليفون اللي سجّلها"].map(function (x) { return { v: x, b: true }; }) }
     ];
 
-    confirmed.slice().sort(function (a, b) { return new Date(a.created_at) - new Date(b.created_at); })
-      .forEach(function (r, i) {
-        var price = Number(r.price || 0);
+    var all = rows.slice().sort(function (a, b) { return new Date(a.created_at) - new Date(b.created_at); });
+    all.forEach(function (r, i) {
+      var isConf = r.status === "confirmed";
+      var price = Number(r.price || 0);
+      if (isConf) {
         grand += price;
         if (byService[r.service]) { byService[r.service].count++; byService[r.service].total += price; }
-        listRows.push([i + 1, r.name, M.serviceLabel(r.service), price, shortDate(r.created_at), "مؤكد"]);
-      });
+      }
+      listRows.push([
+        i + 1, r.name, r.phone || "", M.serviceLabel(r.service),
+        r.price == null ? "" : price, shortDate(r.created_at),
+        isConf ? "مؤكد" : "مستني التأكيد",
+        r.created_by_name || "", r.created_by_phone || ""
+      ]);
+    });
 
     listRows.push([]);
-    listRows.push(["", { v: "الإجمالي العام", b: true }, "", { v: grand, b: true }, "", ""]);
+    listRows.push(["", { v: "الإجمالي العام (المؤكد)", b: true }, "", "", { v: grand, b: true }, "", "", "", ""]);
+    listRows.push(["", { v: "عدد المعاملات المؤكدة", b: true }, "", "", { v: confirmed.length, b: true }, "", "", "", ""]);
+    listRows.push(["", { v: "عدد المعاملات المستنية", b: true }, "", "", { v: pending.length, b: true }, "", "", "", ""]);
     listRows.push([]);
-    listRows.push(["", { v: "الإجمالي لكل خدمة", b: true }, "", "", "", ""]);
-    listRows.push(["", { v: "الخدمة", b: true }, { v: "عدد المعاملات", b: true }, { v: "الإجمالي (ج.م)", b: true }, "", ""]);
+    listRows.push(["", { v: "الإجمالي لكل خدمة", b: true }, "", "", "", "", "", "", ""]);
+    listRows.push(["", { v: "الخدمة", b: true }, "", { v: "عدد المعاملات", b: true }, { v: "الإجمالي (ج.م)", b: true }, "", "", "", ""]);
     CFG.services.forEach(function (s) {
       var agg = byService[s.id];
-      listRows.push(["", s.label, agg.count, agg.total, "", ""]);
+      listRows.push(["", s.label, "", agg.count, agg.total, "", "", "", ""]);
     });
 
     var summaryRows = [
@@ -654,11 +665,12 @@
       summaryRows.push([s.label, agg.count, agg.total]);
     });
     summaryRows.push([]);
-    summaryRows.push([{ v: "إجمالي عدد المعاملات", b: true }, { v: confirmed.length, b: true }, ""]);
+    summaryRows.push([{ v: "إجمالي عدد المعاملات المؤكدة", b: true }, { v: confirmed.length, b: true }, ""]);
+    summaryRows.push([{ v: "عدد المعاملات المستنية", b: true }, { v: pending.length, b: true }, ""]);
     summaryRows.push([{ v: "الإجمالي العام", b: true }, "", { v: grand, b: true }]);
 
     var wb = window.MaroorXlsx.build([
-      { name: "المعاملات", rows: listRows, cols: [6, 30, 28, 16, 16, 12], freeze: 1 },
+      { name: "المعاملات", rows: listRows, cols: [6, 26, 16, 24, 14, 14, 16, 22, 18], freeze: 1 },
       { name: "الإجماليات", rows: summaryRows, cols: [30, 16, 20], freeze: 1 }
     ]);
 
