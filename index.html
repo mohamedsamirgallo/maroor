@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=202612081">
+<link rel="stylesheet" href="styles.css?v=202612082">
 </head>
 <body>
 
@@ -40,6 +40,16 @@
            placeholder="01xxxxxxxxx" maxlength="15" enterkeyhint="done">
 
     <div class="services" id="services" role="group" aria-label="اختيار الخدمة"></div>
+
+    <button class="btn secondary" id="clientsEntry" type="button" style="margin-top:12px">
+      <span id="clientsEntryIco"></span> العملاء — ضيف شغل لعميل موجود
+    </button>
+
+    <div id="priceWrap" class="hidden">
+      <label class="field">الأسعار</label>
+      <div id="priceRows"></div>
+      <p class="hint" style="margin:6px 0 0">السعر بيتحط لوحده (سعر العميل لو ليه سعر قبل كده) وتقدر تغيّره.</p>
+    </div>
 
     <div class="spacer"></div>
     <button class="btn" id="submitBtn" type="button">
@@ -93,6 +103,8 @@
       <button class="xbtn" id="sheetClose" type="button" aria-label="قفل"></button>
     </div>
     <div class="quick" id="sheetQuick"></div>
+    <div id="sheetPrices" class="sheet-prices"></div>
+    <div class="bar"><button class="btn" id="sheetSubmit" type="button">تسجيل المعاملات</button></div>
   </div>
 </div>
 
@@ -120,9 +132,9 @@
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-<script src="config.js?v=202612081"></script>
-<script src="icons.js?v=202612081"></script>
-<script src="common.js?v=202612081"></script>
-<script src="app.js?v=202612081"></script>
+<script src="config.js?v=202612082"></script>
+<script src="icons.js?v=202612082"></script>
+<script src="common.js?v=202612082"></script>
+<script src="app.js?v=202612082"></script>
 </body>
 </html>

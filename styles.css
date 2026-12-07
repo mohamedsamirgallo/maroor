@@ -366,3 +366,9 @@ body.locked{overflow:hidden}
 .arow select{width:100%}
 .arow .price-in{text-align:center}
 .arow .row-del{padding:8px 0;font-size:16px;line-height:1}
+
+/* ===== خانات أسعار الخدمات المختارة ===== */
+.prow-form{display:grid;grid-template-columns:1fr 108px;gap:8px;align-items:center;margin-bottom:8px}
+.prow-form .pname{font-size:14px;font-weight:600;line-height:1.3}
+.prow-form input{text-align:center}
+.sheet-prices{padding-top:8px}
