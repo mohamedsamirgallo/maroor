@@ -79,6 +79,18 @@
       return s + " ج.م";
     },
 
+    /* توحيد الاسم للمقارنة: نفس الاسم = نفس العميل */
+    normName: function (s) {
+      return String(s == null ? "" : s)
+        .replace(/[\u0640\u064B-\u0652\u0670]/g, "")
+        .replace(/[أإآٱ]/g, "ا")
+        .replace(/ى/g, "ي")
+        .replace(/ة/g, "ه")
+        .replace(/\s+/g, " ")
+        .trim()
+        .toLowerCase();
+    },
+
     initials: function (name) {
       var parts = String(name || "").trim().split(/\s+/);
       if (!parts[0]) return "؟";

@@ -122,6 +122,7 @@
         render();
         renderPrices();
         syncAddPrice();
+        if (sheetName) renderSheet();
       })
       .catch(function (e) {
         if (e.status !== 401) M.toast("مش قادر أجيب البيانات: " + e.message, "err");
@@ -186,6 +187,7 @@
           "</div>" +
           '<div class="actions">' +
             '<button class="btn small save-btn" type="button">حفظ</button>' +
+            '<button class="btn small rec-btn" type="button">السجل</button>' +
             '<button class="btn small danger del-btn" type="button">مسح</button>' +
           "</div>" +
         "</div>";
@@ -236,6 +238,12 @@
     var id = card.dataset.id;
     var name = (card.querySelector(".name-in").value || "").trim().replace(/\s+/g, " ");
     var priceVal = card.querySelector(".price-in").value;
+
+    if (e.target.classList.contains("rec-btn")) {
+      if (name.length < 2) { M.toast("الاسم قصير", "err"); return; }
+      openSheet(name);
+      return;
+    }
 
     if (e.target.classList.contains("save-btn")) {
       if (name.length < 2) { M.toast("الاسم قصير", "err"); return; }
@@ -355,6 +363,126 @@
     }).catch(function (err) {
       M.toast("الحفظ ماحصلش: " + err.message, "err");
     }).then(function () { btn.disabled = false; });
+  });
+
+  /* ---------- سجل العميل ---------- */
+  var sheetName = null;
+
+  function clientRows(name) {
+    var k = M.normName(name);
+    return rows.filter(function (r) { return M.normName(r.name) === k; });
+  }
+
+  function openSheet(name) {
+    sheetName = name;
+    renderSheet();
+    $("admSheetBg").hidden = false;
+    document.body.classList.add("locked");
+  }
+
+  function closeSheet() {
+    sheetName = null;
+    $("admSheetBg").hidden = true;
+    document.body.classList.remove("locked");
+  }
+
+  function renderSheet() {
+    if (!sheetName) return;
+    var list = clientRows(sheetName);
+    if (!list.length) { closeSheet(); return; }
+    var confirmed = list.filter(function (r) { return r.status === "confirmed"; });
+    var pending = list.filter(function (r) { return r.status === "pending"; });
+    var total = confirmed.reduce(function (a, r) { return a + Number(r.price || 0); }, 0);
+
+    $("admSheetAv").textContent = M.initials(sheetName);
+    $("admSheetName").textContent = sheetName;
+    var sub = confirmed.length + (confirmed.length === 1 ? " معاملة مؤكدة" : " معاملات مؤكدة") + " · " + M.money(total);
+    if (pending.length) sub += " · " + pending.length + " مستني التأكيد";
+    $("admSheetSub").textContent = sub;
+
+    var q = '<p class="quick-hint">ضيف معاملة جديدة لـ ' + esc(sheetName) + " — هتتسجل مستني التأكيد:</p>" +
+      '<div class="qgrid">';
+    CFG.services.forEach(function (sv) {
+      q += '<button type="button" class="qbtn" data-svc="' + esc(sv.id) + '">' +
+        '<span class="qico">' + (window.MAROOR_ICONS[sv.icon] || "") + "</span>" +
+        '<span class="qlbl">' + esc(sv.label) + "</span>" +
+      "</button>";
+    });
+    $("admSheetQuick").innerHTML = q + "</div>";
+
+    var h = "";
+    pending.forEach(function (r) {
+      h += '<div class="tx is-pending" data-id="' + r.id + '" data-service="' + r.service + '">' +
+        '<span class="tx-ico">' + (window.MAROOR_ICONS[M.serviceIcon(r.service)] || "") + "</span>" +
+        '<span class="tx-body">' +
+          '<span class="tx-svc">' + esc(M.serviceLabel(r.service)) + "</span>" +
+          '<span class="tx-date">' + esc(M.fmtDate(r.created_at)) + " · " + esc(M.fmtTime(r.created_at)) + "</span>" +
+        "</span>" +
+        '<span class="tx-act">' +
+          '<input type="number" class="price-in" inputmode="decimal" min="0" step="1" value="' + priceFor(r.service) + '">' +
+          '<button class="btn small confirm-btn" type="button">تأكيد</button>' +
+        "</span>" +
+      "</div>";
+    });
+    confirmed.forEach(function (r) {
+      h += '<div class="tx" data-id="' + r.id + '">' +
+        '<span class="tx-ico">' + (window.MAROOR_ICONS[M.serviceIcon(r.service)] || "") + "</span>" +
+        '<span class="tx-body">' +
+          '<span class="tx-svc">' + esc(M.serviceLabel(r.service)) + "</span>" +
+          '<span class="tx-date">' + esc(M.fmtDate(r.created_at)) + "</span>" +
+        "</span>" +
+        '<span class="tx-price">' + esc(M.money(r.price)) + "</span>" +
+      "</div>";
+    });
+    $("admSheetTx").innerHTML = h || '<p class="empty">لسه مفيش معاملات للعميل دا.</p>';
+  }
+
+  $("admSheetClose").addEventListener("click", closeSheet);
+  $("admSheetBg").addEventListener("click", function (e) {
+    if (e.target === $("admSheetBg")) closeSheet();
+  });
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "Escape" && !$("admSheetBg").hidden) closeSheet();
+  });
+
+  $("admSheetQuick").addEventListener("click", function (e) {
+    var btn = e.target.closest(".qbtn");
+    if (!btn || btn.disabled || !sheetName) return;
+    btn.disabled = true;
+    authApi("/rest/v1/maroor_clients", {
+      method: "POST",
+      prefer: "return=minimal",
+      body: { name: sheetName, service: btn.dataset.svc, status: "pending" }
+    }).then(function () {
+      M.toast("اتسجلت معاملة مستنية لـ " + sheetName, "ok");
+      return loadAll();
+    }).catch(function (err) {
+      M.toast("التسجيل ماحصلش: " + err.message, "err");
+    }).then(function () { btn.disabled = false; });
+  });
+
+  $("admSheetTx").addEventListener("click", function (e) {
+    var card = e.target.closest(".tx");
+    if (!card || !card.dataset.id) return;
+    var id = card.dataset.id;
+
+    if (e.target.classList.contains("confirm-btn")) {
+      var inp = card.querySelector(".price-in");
+      var val = inp.value;
+      if (val === "" || Number(val) < 0) { M.toast("اكتب السعر الأول", "err"); inp.focus(); return; }
+      e.target.disabled = true;
+      authApi("/rest/v1/maroor_clients?id=eq." + encodeURIComponent(id), {
+        method: "PATCH",
+        prefer: "return=minimal",
+        body: { status: "confirmed", price: Number(val), confirmed_at: new Date().toISOString() }
+      }).then(function () {
+        M.toast("تم التأكيد", "ok");
+        return loadAll();
+      }).catch(function (err) {
+        e.target.disabled = false;
+        M.toast("التأكيد ماحصلش: " + err.message, "err");
+      });
+    }
   });
 
   /* ---------- التابات ---------- */

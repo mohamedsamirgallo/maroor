@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=20261208a">
+<link rel="stylesheet" href="styles.css?v=20261208b">
 </head>
 <body>
 
@@ -108,12 +108,28 @@
   </main>
 </div>
 
+<div class="sheet-bg" id="admSheetBg" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="admSheetName">
+    <div class="sheet-grip"></div>
+    <div class="sheet-head">
+      <span class="avatar lg" id="admSheetAv"></span>
+      <span class="sheet-titles">
+        <span class="sheet-name" id="admSheetName"></span>
+        <span class="sheet-sub" id="admSheetSub"></span>
+      </span>
+      <button class="xbtn" id="admSheetClose" type="button" aria-label="قفل"></button>
+    </div>
+    <div class="quick" id="admSheetQuick"></div>
+    <div class="txlist" id="admSheetTx"></div>
+  </div>
+</div>
+
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-<script src="config.js?v=20261208a"></script>
-<script src="icons.js?v=20261208a"></script>
-<script src="common.js?v=20261208a"></script>
-<script src="xlsx.js?v=20261208a"></script>
-<script src="admin.js?v=20261208a"></script>
+<script src="config.js?v=20261208b"></script>
+<script src="icons.js?v=20261208b"></script>
+<script src="common.js?v=20261208b"></script>
+<script src="xlsx.js?v=20261208b"></script>
+<script src="admin.js?v=20261208b"></script>
 </body>
 </html>

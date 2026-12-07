@@ -343,3 +343,9 @@ body.locked{overflow:hidden}
 .tx.is-pending .tx-ico{background:var(--amber-soft)}
 .tx.is-pending .tx-ico svg{stroke:var(--amber)}
 .tx.is-pending .chip{padding:2px 8px;font-size:11px}
+
+/* ===== سجل العميل في الإدارة ===== */
+.tx-act{display:flex;align-items:center;gap:6px;flex:none}
+.tx-act .price-in{width:74px;padding:8px 6px;text-align:center;border-radius:10px}
+.tx-act .btn{padding:8px 10px;font-size:13px;border-radius:10px}
+.tx-price{font-weight:800;font-size:14px;color:var(--green-dark);flex:none}
