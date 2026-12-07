@@ -112,7 +112,7 @@
     if (loading) return Promise.resolve();
     loading = true;
     return Promise.all([
-      authApi("/rest/v1/maroor_clients?select=id,name,service,price,status,created_at,confirmed_at&order=created_at.desc&limit=1000"),
+      authApi("/rest/v1/maroor_clients?select=id,name,phone,service,price,status,created_at,confirmed_at&order=created_at.desc&limit=1000"),
       authApi("/rest/v1/maroor_service_prices?select=service,price")
     ])
       .then(function (res) {
@@ -157,7 +157,8 @@
         h += '<div class="pend" data-id="' + r.id + '" data-service="' + r.service + '">' +
           '<div class="head">' +
             '<div><div class="nm">' + esc(r.name) + '</div>' +
-            '<div class="when">' + esc(M.fmtDate(r.created_at)) + " · " + esc(M.fmtTime(r.created_at)) + "</div></div>" +
+            '<div class="when">' + esc(M.fmtDate(r.created_at)) + " · " + esc(M.fmtTime(r.created_at)) + "</div>" +
+            (r.phone ? '<div class="ph">' + esc(r.phone) + "</div>" : "") + "</div>" +
             '<span class="chip amber">' + esc(M.serviceLabel(r.service)) + "</span>" +
           "</div>" +
           '<div class="row">' +
@@ -185,6 +186,7 @@
             '<input type="text" class="name-in" value="' + esc(r.name) + '" maxlength="60">' +
             '<input type="number" class="price-in" inputmode="decimal" min="0" step="1" value="' + (r.price == null ? "" : r.price) + '">' +
           "</div>" +
+          (r.phone ? '<div class="ph">' + esc(r.phone) + "</div>" : "") +
           '<div class="actions">' +
             '<button class="btn small save-btn" type="button">حفظ</button>' +
             '<button class="btn small rec-btn" type="button">السجل</button>' +
@@ -286,6 +288,7 @@
 
   $("addBtn").addEventListener("click", function () {
     var name = ($("addName").value || "").trim().replace(/\s+/g, " ");
+    var phone = ($("addPhone").value || "").replace(/[^\d+]/g, "").replace(/^\+/, "");
     var service = $("addService").value;
     var priceVal = $("addPrice").value;
     if (name.length < 2) { M.toast("اكتب اسم العميل", "err"); return; }
@@ -296,10 +299,11 @@
     authApi("/rest/v1/maroor_clients", {
       method: "POST",
       prefer: "return=minimal",
-      body: { name: name, service: service, price: Number(priceVal), status: "confirmed", confirmed_at: now }
+      body: { name: name, phone: phone || null, service: service, price: Number(priceVal), status: "confirmed", confirmed_at: now }
     }).then(function () {
       M.toast("تمت إضافة " + name, "ok");
       $("addName").value = "";
+      $("addPhone").value = "";
       $("addPrice").value = priceFor(service);
       return loadAll();
     }).catch(function (err) {
@@ -396,7 +400,10 @@
 
     $("admSheetAv").textContent = M.initials(sheetName);
     $("admSheetName").textContent = sheetName;
+    var phone = "";
+    list.some(function (r) { if (r.phone) { phone = r.phone; return true; } return false; });
     var sub = confirmed.length + (confirmed.length === 1 ? " معاملة مؤكدة" : " معاملات مؤكدة") + " · " + M.money(total);
+    if (phone) sub += " · " + phone;
     if (pending.length) sub += " · " + pending.length + " مستني التأكيد";
     $("admSheetSub").textContent = sub;
 

@@ -349,3 +349,8 @@ body.locked{overflow:hidden}
 .tx-act .price-in{width:74px;padding:8px 6px;text-align:center;border-radius:10px}
 .tx-act .btn{padding:8px 10px;font-size:13px;border-radius:10px}
 .tx-price{font-weight:800;font-size:14px;color:var(--green-dark);flex:none}
+
+/* ===== تليفون ===== */
+.pend .ph, .adm .ph{font-size:12.5px;color:var(--green-dark);font-weight:700;margin-top:2px;direction:ltr;text-align:start}
+.qbtn.is-done{border-color:var(--green);background:var(--green-soft)}
+.qdone{font-size:10px;font-weight:800;color:var(--green-dark);margin-top:1px}
