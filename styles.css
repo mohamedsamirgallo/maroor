@@ -253,3 +253,93 @@ input::placeholder{color:#9aa8a3}
   .services{grid-template-columns:repeat(4,1fr)}
   .svc{min-height:124px}
 }
+
+/* ===== بحث العملاء ===== */
+.card h2 .count{
+  margin-inline-start:auto;font-size:12px;font-weight:700;color:var(--muted);
+}
+.search{position:relative;margin:0 0 6px}
+.search input{
+  width:100%;padding:12px 42px 12px 42px;
+  border:1.5px solid var(--line);border-radius:12px;background:#fbfcfc;
+  color:var(--ink);outline:none;
+}
+.search input:focus{border-color:var(--green);background:#fff}
+.search-ico{position:absolute;top:0;bottom:0;inset-inline-start:12px;display:grid;place-items:center;pointer-events:none}
+.search-ico svg{width:19px;height:19px;stroke:var(--muted);fill:none;stroke-width:1.9}
+.search-x{
+  position:absolute;top:50%;inset-inline-end:8px;transform:translateY(-50%);
+  width:28px;height:28px;border:none;border-radius:50%;background:#e9edec;
+  display:grid;place-items:center;padding:0;
+}
+.search-x svg{width:14px;height:14px;stroke:#4a5a55;fill:none;stroke-width:2.2}
+
+/* ===== عميل قابل للضغط ===== */
+button.client{
+  width:100%;text-align:start;background:transparent;border:none;
+  border-bottom:1px solid var(--line);border-radius:0;
+  color:inherit;font:inherit;
+}
+button.client:last-child{border-bottom:none}
+button.client:active{background:#f3f7f6}
+.client .chev{flex:none;display:grid;place-items:center;opacity:.5}
+.client .chev svg{width:18px;height:18px;stroke:var(--ink);fill:none;stroke-width:2}
+
+/* ===== سجل العميل (شيت) ===== */
+body.locked{overflow:hidden}
+.sheet-bg{
+  position:fixed;inset:0;background:rgba(10,26,22,.45);
+  z-index:60;display:flex;align-items:flex-end;justify-content:center;
+  animation:fade .18s ease;
+}
+.sheet-bg[hidden]{display:none}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+.sheet{
+  background:var(--card);width:100%;max-width:560px;
+  border-radius:20px 20px 0 0;
+  padding:8px 16px calc(20px + env(safe-area-inset-bottom));
+  box-shadow:0 -12px 40px rgba(0,0,0,.22);
+  max-height:82vh;display:flex;flex-direction:column;
+  animation:up .22s cubic-bezier(.2,.8,.3,1);
+}
+@keyframes up{from{transform:translateY(28px)}to{transform:translateY(0)}}
+.sheet-grip{width:44px;height:4px;border-radius:99px;background:#d7dedb;margin:4px auto 12px}
+.sheet-head{display:flex;align-items:center;gap:12px;padding-bottom:12px;border-bottom:1px solid var(--line)}
+.avatar.lg{width:46px;height:46px;font-size:18px}
+.sheet-titles{flex:1;min-width:0;display:flex;flex-direction:column}
+.sheet-name{font-weight:800;font-size:17px;line-height:1.35}
+.sheet-sub{font-size:12.5px;color:var(--muted)}
+.xbtn{
+  flex:none;width:34px;height:34px;border-radius:50%;border:none;
+  background:#eef1f0;display:grid;place-items:center;padding:0;
+}
+.xbtn svg{width:16px;height:16px;stroke:#3d4c47;fill:none;stroke-width:2.2}
+.txlist{overflow-y:auto;-webkit-overflow-scrolling:touch;padding-top:4px}
+.tx{display:flex;align-items:center;gap:12px;padding:12px 2px;border-bottom:1px solid var(--line)}
+.tx:last-child{border-bottom:none}
+.tx-ico{
+  width:38px;height:38px;border-radius:11px;background:var(--green-soft);
+  display:grid;place-items:center;flex:none;
+}
+.tx-ico svg{width:21px;height:21px;stroke:var(--green);fill:none;stroke-width:1.7}
+.tx-body{flex:1;min-width:0;display:flex;flex-direction:column}
+.tx-svc{font-weight:700;font-size:14.5px;line-height:1.4}
+.tx-date{font-size:12.5px;color:var(--muted)}
+
+/* ===== إضافة معاملة سريعة من سجل العميل ===== */
+.quick{padding:12px 0 10px;border-bottom:1px solid var(--line)}
+.quick-hint{font-size:12.5px;color:var(--muted);margin:0 0 9px;font-weight:600}
+.qgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:7px}
+.qbtn{
+  border:1.5px solid var(--line);border-radius:12px;background:#fbfcfc;
+  padding:9px 4px 8px;display:flex;flex-direction:column;align-items:center;gap:5px;
+  color:var(--ink);transition:border-color .15s,background .15s,transform .08s;
+}
+.qbtn:active{transform:scale(.97);border-color:var(--green);background:var(--green-soft)}
+.qbtn[disabled]{opacity:.5}
+.qico{width:32px;height:32px;border-radius:9px;background:var(--green-soft);display:grid;place-items:center}
+.qico svg{width:18px;height:18px;stroke:var(--green);fill:none;stroke-width:1.7}
+.qlbl{font-size:10.5px;font-weight:700;line-height:1.25;text-align:center}
+.tx.is-pending .tx-ico{background:var(--amber-soft)}
+.tx.is-pending .tx-ico svg{stroke:var(--amber)}
+.tx.is-pending .chip{padding:2px 8px;font-size:11px}

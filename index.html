@@ -44,13 +44,37 @@
 
   <!-- العملاء المؤكدون -->
   <section class="card">
-    <h2><span class="dot"></span> العملاء المؤكدون</h2>
-    <p class="hint" id="listHint">اللي اتأكدوا من المكتب.</p>
+    <h2><span class="dot"></span> العملاء المؤكدون <span class="count" id="listCount"></span></h2>
+    <p class="hint" id="listHint">اللي اتأكدوا من المكتب. دوس على أي عميل تشوف كل معاملاته.</p>
+
+    <div class="search">
+      <span class="search-ico" id="searchIco"></span>
+      <input id="searchInput" type="text" inputmode="search" autocomplete="off"
+             placeholder="ابحث باسم العميل…" enterkeyhint="search">
+      <button class="search-x hidden" id="searchClear" type="button" aria-label="مسح البحث"></button>
+    </div>
+
     <div id="clients"><div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div></div>
   </section>
 
   <p class="foot">مكتب المرور · <span id="year"></span></p>
 </main>
+
+<div class="sheet-bg" id="sheetBg" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetName">
+    <div class="sheet-grip"></div>
+    <div class="sheet-head">
+      <span class="avatar lg" id="sheetAv"></span>
+      <span class="sheet-titles">
+        <span class="sheet-name" id="sheetName"></span>
+        <span class="sheet-sub" id="sheetSub"></span>
+      </span>
+      <button class="xbtn" id="sheetClose" type="button" aria-label="قفل"></button>
+    </div>
+    <div class="quick" id="sheetQuick"></div>
+    <div class="txlist" id="sheetTx"></div>
+  </div>
+</div>
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
