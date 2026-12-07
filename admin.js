@@ -153,7 +153,7 @@
     } else {
       var h = "";
       pending.forEach(function (r) {
-        h += '<div class="pend" data-id="' + r.id + '">' +
+        h += '<div class="pend" data-id="' + r.id + '" data-service="' + r.service + '">' +
           '<div class="head">' +
             '<div><div class="nm">' + esc(r.name) + '</div>' +
             '<div class="when">' + esc(M.fmtDate(r.created_at)) + " · " + esc(M.fmtTime(r.created_at)) + "</div></div>" +
@@ -334,12 +334,21 @@
     });
     var btn = $("savePricesBtn");
     btn.disabled = true;
+    var oldPrices = {};
+    CFG.services.forEach(function (s) { oldPrices[s.id] = priceFor(s.id); });
     authApi("/rest/v1/maroor_service_prices", {
       method: "POST",
       prefer: "resolution=merge-duplicates,return=minimal",
       body: body
     }).then(function () {
       body.forEach(function (b) { prices[b.service] = b.price; });
+      /* حدّث خانة السعر في الكروت اللي لسه متلمستش في «مستني التأكيد» */
+      Array.prototype.forEach.call($("pendingList").querySelectorAll(".pend"), function (card) {
+        var svc = card.dataset.service;
+        var inp = card.querySelector(".price-in");
+        if (!inp || !svc) return;
+        if (Number(inp.value) === Number(oldPrices[svc] || 0)) inp.value = priceFor(svc);
+      });
       M.toast("تم حفظ أسعار الخدمات", "ok");
       syncAddPrice();
       render();
