@@ -116,6 +116,7 @@
     var out = [];
     out.push('<?xml version="1.0" encoding="UTF-8" standalone="yes"?>');
     out.push('<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">');
+    out.push('<sheetPr><pageSetUpPr fitToPage="1"/></sheetPr>');
     out.push('<sheetViews><sheetView rightToLeft="1" workbookViewId="0">' +
       (sheet.freeze ? '<pane ySplit="' + sheet.freeze + '" topLeftCell="A' + (sheet.freeze + 1) + '" activePane="bottomLeft" state="frozen"/>' : '') +
       '</sheetView></sheetViews>');
@@ -137,7 +138,10 @@
       });
       out.push("</row>");
     });
-    out.push("</sheetData></worksheet>");
+    out.push("</sheetData>");
+    out.push('<pageMargins left="0.4" right="0.4" top="0.5" bottom="0.5" header="0.3" footer="0.3"/>');
+    out.push('<pageSetup paperSize="9" orientation="landscape" fitToWidth="1" fitToHeight="0"/>');
+    out.push("</worksheet>");
     return out.join("");
   }
 
