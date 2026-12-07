@@ -298,6 +298,15 @@
   $("tabAdd").addEventListener("click", function () { setTab("add"); });
 
   /* ---------- إكسل ---------- */
+  function shortDate(iso) {
+    if (!iso) return "";
+    var d = new Date(iso);
+    if (isNaN(d.getTime())) return "";
+    var dd = String(d.getDate()).padStart(2, "0");
+    var mm = String(d.getMonth() + 1).padStart(2, "0");
+    return dd + "/" + mm + "/" + d.getFullYear();
+  }
+
   function buildExcel() {
     var confirmed = rows.filter(function (r) { return r.status === "confirmed"; });
     var byService = {};
@@ -313,7 +322,7 @@
         var price = Number(r.price || 0);
         grand += price;
         if (byService[r.service]) { byService[r.service].count++; byService[r.service].total += price; }
-        listRows.push([i + 1, r.name, M.serviceLabel(r.service), price, M.fmtDate(r.created_at), "مؤكد"]);
+        listRows.push([i + 1, r.name, M.serviceLabel(r.service), price, shortDate(r.created_at), "مؤكد"]);
       });
 
     listRows.push([]);
@@ -338,7 +347,7 @@
     summaryRows.push([{ v: "إجمالي التحصيل", b: true }, "", { v: grand, b: true }]);
 
     var wb = window.MaroorXlsx.build([
-      { name: "العملاء", rows: listRows, cols: [6, 28, 26, 16, 22, 10], freeze: 1 },
+      { name: "العملاء", rows: listRows, cols: [6, 30, 28, 16, 16, 12], freeze: 1 },
       { name: "الإجماليات", rows: summaryRows, cols: [30, 16, 20], freeze: 1 }
     ]);
 
