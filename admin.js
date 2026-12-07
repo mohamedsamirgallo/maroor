@@ -492,6 +492,27 @@
     }
   });
 
+  /* ---------- باسورد التأكيد ---------- */
+  $("saveConfirmPass").addEventListener("click", function () {
+    var v = ($("confirmPassIn").value || "").trim();
+    if (v.length < 4) { M.toast("الباسورد قصير (٤ حروف على الأقل)", "err"); return; }
+    var btn = $("saveConfirmPass");
+    btn.disabled = true;
+    authApi("/rest/v1/rpc/maroor_set_confirm_password", {
+      method: "POST",
+      body: { p_password: v }
+    }).then(function (res) {
+      if (res && res.ok) {
+        M.toast("تم حفظ باسورد التأكيد", "ok");
+        $("confirmPassIn").value = "";
+      } else {
+        M.toast("ماحصلش الحفظ: " + ((res && res.error) || "خطأ"), "err");
+      }
+    }).catch(function (err) {
+      M.toast("ماحصلش الحفظ: " + err.message, "err");
+    }).then(function () { btn.disabled = false; });
+  });
+
   /* ---------- التابات ---------- */
   function setTab(t) {
     tab = t;

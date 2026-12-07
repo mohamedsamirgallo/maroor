@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=20261208c">
+<link rel="stylesheet" href="styles.css?v=20261208d">
 </head>
 <body>
 
@@ -47,6 +47,19 @@
     </button>
   </section>
 
+  <!-- تأكيد المعاملة بباسورد -->
+  <section class="card hidden" id="confirmCard">
+    <h2><span class="dot" style="background:#c2760c"></span> معاملة مستنية التأكيد</h2>
+    <p class="hint" id="confirmText">لو انت المسؤول، اكتب باسورد التأكيد عشان المعاملة تتأكد وتظهر في القايمة.</p>
+    <label class="field" for="confirmPass">باسورد التأكيد</label>
+    <input id="confirmPass" type="password" autocomplete="off" placeholder="••••••" enterkeyhint="go">
+    <p class="err-msg" id="confirmErr"></p>
+    <div class="spacer"></div>
+    <button class="btn" id="confirmBtn" type="button">تأكيد المعاملة</button>
+    <div class="spacer"></div>
+    <button class="btn secondary" id="confirmCancel" type="button">إلغاء</button>
+  </section>
+
   <!-- العملاء المؤكدون -->
   <section class="card">
     <h2><span class="dot"></span> العملاء المؤكدون <span class="count" id="listCount"></span></h2>
@@ -82,9 +95,9 @@
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-<script src="config.js?v=20261208c"></script>
-<script src="icons.js?v=20261208c"></script>
-<script src="common.js?v=20261208c"></script>
-<script src="app.js?v=20261208c"></script>
+<script src="config.js?v=20261208d"></script>
+<script src="icons.js?v=20261208d"></script>
+<script src="common.js?v=20261208d"></script>
+<script src="app.js?v=20261208d"></script>
 </body>
 </html>

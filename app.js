@@ -20,6 +20,12 @@
   var $sheetSub = document.getElementById("sheetSub");
   var $sheetQuick = document.getElementById("sheetQuick");
   var $sheetClose = document.getElementById("sheetClose");
+  var $confirmCard = document.getElementById("confirmCard");
+  var $confirmText = document.getElementById("confirmText");
+  var $confirmPass = document.getElementById("confirmPass");
+  var $confirmBtn = document.getElementById("confirmBtn");
+  var $confirmErr = document.getElementById("confirmErr");
+  var pendingId = null;
 
   document.getElementById("officeName").textContent = CFG.officeName;
   document.getElementById("tagline").textContent = CFG.tagline;
@@ -79,10 +85,12 @@
 
     M.api("/rest/v1/maroor_clients", {
       method: "POST",
-      prefer: "return=minimal",
+      prefer: "return=representation",
       body: { name: name, phone: phone, service: chosen }
-    }).then(function () {
+    }).then(function (res) {
+      var row = res && res[0];
       M.toast("تم تسجيل " + name + " — مستني تأكيد المكتب", "ok");
+      if (row) askConfirm(row.id, name, chosen);
       $name.value = "";
       $phone.value = "";
       chosen = null;
@@ -202,10 +210,12 @@
     btn.disabled = true;
     M.api("/rest/v1/maroor_clients", {
       method: "POST",
-      prefer: "return=minimal",
+      prefer: "return=representation",
       body: { name: sheetClient, service: svc }
-    }).then(function () {
+    }).then(function (res) {
+      var row = res && res[0];
       M.toast("اتسجلت " + M.serviceLabel(svc) + " لـ " + sheetClient + " — مستني تأكيد المكتب", "ok");
+      if (row) askConfirm(row.id, sheetClient, svc);
       btn.classList.add("is-done");
       var lbl = btn.querySelector(".qlbl");
       if (lbl && !lbl.dataset.orig) { lbl.dataset.orig = lbl.textContent; }
@@ -236,6 +246,49 @@
     $search.value = "";
     render();
     $search.focus();
+  });
+
+  /* --- تأكيد المعاملة بباسورد (التحقق في السيرفر) --- */
+  function askConfirm(id, name, svc) {
+    pendingId = id;
+    $confirmText.textContent = name + " — " + M.serviceLabel(svc) + ". لو انت المسؤول اكتب باسورد التأكيد عشان تتأكد.";
+    $confirmErr.textContent = "";
+    $confirmPass.value = "";
+    $confirmCard.classList.remove("hidden");
+    $confirmCard.scrollIntoView({ behavior: "smooth", block: "center" });
+  }
+
+  $confirmBtn.addEventListener("click", function () {
+    if (!pendingId) return;
+    var pass = $confirmPass.value;
+    if (!pass) { $confirmErr.textContent = "اكتب الباسورد"; $confirmPass.focus(); return; }
+    $confirmBtn.disabled = true;
+    $confirmErr.textContent = "";
+    M.api("/rest/v1/rpc/maroor_confirm", {
+      method: "POST",
+      body: { p_id: pendingId, p_password: pass }
+    }).then(function (res) {
+      if (res && res.ok) {
+        M.toast("تم تأكيد المعاملة", "ok");
+        $confirmCard.classList.add("hidden");
+        pendingId = null;
+        loadClients();
+      } else {
+        $confirmErr.textContent = "الباسورد غلط";
+        $confirmPass.value = "";
+      }
+    }).catch(function (e) {
+      $confirmErr.textContent = "ماحصلش التأكيد: " + e.message;
+    }).then(function () { $confirmBtn.disabled = false; });
+  });
+
+  $confirmPass.addEventListener("keydown", function (e) {
+    if (e.key === "Enter") { e.preventDefault(); $confirmBtn.click(); }
+  });
+
+  document.getElementById("confirmCancel").addEventListener("click", function () {
+    pendingId = null;
+    $confirmCard.classList.add("hidden");
   });
 
   loadClients();
