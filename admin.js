@@ -399,25 +399,25 @@
     listRows.push(["", { v: "الإجمالي العام", b: true }, "", { v: grand, b: true }, "", ""]);
     listRows.push([]);
     listRows.push(["", { v: "الإجمالي لكل خدمة", b: true }, "", "", "", ""]);
-    listRows.push(["", { v: "الخدمة", b: true }, { v: "عدد العملاء", b: true }, { v: "الإجمالي (ج.م)", b: true }, "", ""]);
+    listRows.push(["", { v: "الخدمة", b: true }, { v: "عدد المعاملات", b: true }, { v: "الإجمالي (ج.م)", b: true }, "", ""]);
     CFG.services.forEach(function (s) {
       var agg = byService[s.id];
       listRows.push(["", s.label, agg.count, agg.total, "", ""]);
     });
 
     var summaryRows = [
-      { cells: ["الخدمة", "عدد العملاء", "الإجمالي (ج.م)"].map(function (x) { return { v: x, b: true }; }) }
+      { cells: ["الخدمة", "عدد المعاملات", "إجمالي الخدمة (ج.م)"].map(function (x) { return { v: x, b: true }; }) }
     ];
     CFG.services.forEach(function (s) {
       var agg = byService[s.id];
       summaryRows.push([s.label, agg.count, agg.total]);
     });
     summaryRows.push([]);
-    summaryRows.push([{ v: "إجمالي العملاء", b: true }, { v: confirmed.length, b: true }, ""]);
-    summaryRows.push([{ v: "إجمالي التحصيل", b: true }, "", { v: grand, b: true }]);
+    summaryRows.push([{ v: "إجمالي عدد المعاملات", b: true }, { v: confirmed.length, b: true }, ""]);
+    summaryRows.push([{ v: "الإجمالي العام", b: true }, "", { v: grand, b: true }]);
 
     var wb = window.MaroorXlsx.build([
-      { name: "العملاء", rows: listRows, cols: [6, 30, 28, 16, 16, 12], freeze: 1 },
+      { name: "المعاملات", rows: listRows, cols: [6, 30, 28, 16, 16, 12], freeze: 1 },
       { name: "الإجماليات", rows: summaryRows, cols: [30, 16, 20], freeze: 1 }
     ]);
 
