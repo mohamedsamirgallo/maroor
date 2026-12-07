@@ -354,3 +354,9 @@ body.locked{overflow:hidden}
 .pend .ph, .adm .ph{font-size:12.5px;color:var(--green-dark);font-weight:700;margin-top:2px;direction:ltr;text-align:start}
 .qbtn.is-done{border-color:var(--green);background:var(--green-soft)}
 .qdone{font-size:10px;font-weight:800;color:var(--green-dark);margin-top:1px}
+
+/* ===== بوابة الاسم ===== */
+.gate-body{padding:14px 2px 6px}
+#whoLine a{color:var(--green);font-weight:700;text-decoration:none}
+.adm .who, .pend .who{font-size:12px;color:#66756f;margin-top:2px}
+.tx .who{font-size:11.5px;color:#66756f}

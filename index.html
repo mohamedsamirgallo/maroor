@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=20261208d">
+<link rel="stylesheet" href="styles.css?v=20261208e">
 </head>
 <body>
 
@@ -75,7 +75,7 @@
     <div id="clients"><div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div></div>
   </section>
 
-  <p class="foot">مكتب المرور · <span id="year"></span></p>
+  <p class="foot">مكتب المرور · <span id="year"></span> · <span id="whoLine"></span></p>
 </main>
 
 <div class="sheet-bg" id="sheetBg" hidden>
@@ -93,11 +93,33 @@
   </div>
 </div>
 
+<div class="sheet-bg" id="whoBg" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="whoTitle">
+    <div class="sheet-grip"></div>
+    <div class="sheet-head">
+      <span class="sheet-titles">
+        <span class="sheet-name" id="whoTitle">قبل ما تبدأ</span>
+        <span class="sheet-sub">اكتب اسمك ورقم تليفونك مرة واحدة بس</span>
+      </span>
+    </div>
+    <div class="gate-body">
+      <label class="field" for="whoName">اسمك</label>
+      <input id="whoName" type="text" maxlength="60" placeholder="اسمك" enterkeyhint="next">
+      <div class="spacer"></div>
+      <label class="field" for="whoPhone">رقم تليفونك</label>
+      <input id="whoPhone" type="tel" inputmode="tel" maxlength="15" placeholder="01xxxxxxxxx" enterkeyhint="done">
+      <p class="err-msg" id="whoErr"></p>
+      <div class="spacer"></div>
+      <button class="btn" id="whoSave" type="button">تمام، ابدأ</button>
+    </div>
+  </div>
+</div>
+
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-<script src="config.js?v=20261208d"></script>
-<script src="icons.js?v=20261208d"></script>
-<script src="common.js?v=20261208d"></script>
-<script src="app.js?v=20261208d"></script>
+<script src="config.js?v=20261208e"></script>
+<script src="icons.js?v=20261208e"></script>
+<script src="common.js?v=20261208e"></script>
+<script src="app.js?v=20261208e"></script>
 </body>
 </html>

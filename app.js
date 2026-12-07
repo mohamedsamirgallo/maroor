@@ -27,6 +27,57 @@
   var $confirmErr = document.getElementById("confirmErr");
   var pendingId = null;
 
+  /* --- هوية اللي بيسجل (مرة واحدة على الجهاز) --- */
+  var WHO_KEY = "maroor_who";
+  var $whoBg = document.getElementById("whoBg");
+  var $whoName = document.getElementById("whoName");
+  var $whoPhone = document.getElementById("whoPhone");
+  var $whoErr = document.getElementById("whoErr");
+  var $whoLine = document.getElementById("whoLine");
+
+  function who() {
+    try { var w = JSON.parse(localStorage.getItem(WHO_KEY) || "null"); return (w && w.name && w.phone) ? w : null; }
+    catch (e) { return null; }
+  }
+
+  function setWho(w) {
+    localStorage.setItem(WHO_KEY, JSON.stringify(w));
+    $whoLine.innerHTML = "انت: " + esc(w.name) + ' · <a href="#" id="whoChange">تغيير</a>';
+    var a = document.getElementById("whoChange");
+    if (a) a.addEventListener("click", function (ev) { ev.preventDefault(); openWho(); });
+  }
+
+  function openWho() {
+    var w = who();
+    $whoName.value = w ? w.name : "";
+    $whoPhone.value = w ? w.phone : "";
+    $whoErr.textContent = "";
+    $whoBg.hidden = false;
+    document.body.classList.add("locked");
+    setTimeout(function () { $whoName.focus(); }, 120);
+  }
+
+  function closeWho() {
+    $whoBg.hidden = true;
+    document.body.classList.remove("locked");
+  }
+
+  document.getElementById("whoSave").addEventListener("click", function () {
+    var n = ($whoName.value || "").trim().replace(/\s+/g, " ");
+    var ph = cleanPhone($whoPhone.value);
+    if (n.length < 2) { $whoErr.textContent = "اكتب اسمك"; $whoName.focus(); return; }
+    if (ph.length < 7) { $whoErr.textContent = "اكتب رقم تليفون صح"; $whoPhone.focus(); return; }
+    setWho({ name: n, phone: ph });
+    closeWho();
+    M.toast("تمام يا " + n, "ok");
+  });
+
+  [$whoName, $whoPhone].forEach(function (inp) {
+    inp.addEventListener("keydown", function (e) {
+      if (e.key === "Enter") { e.preventDefault(); document.getElementById("whoSave").click(); }
+    });
+  });
+
   document.getElementById("officeName").textContent = CFG.officeName;
   document.getElementById("tagline").textContent = CFG.tagline;
   document.getElementById("logo").innerHTML = window.MAROOR_ICONS.road;
@@ -86,7 +137,7 @@
     M.api("/rest/v1/maroor_clients", {
       method: "POST",
       prefer: "return=representation",
-      body: { name: name, phone: phone, service: chosen }
+      body: { name: name, phone: phone, service: chosen, created_by_name: (who() || {}).name || null, created_by_phone: (who() || {}).phone || null }
     }).then(function (res) {
       var row = res && res[0];
       M.toast("تم تسجيل " + name + " — مستني تأكيد المكتب", "ok");
@@ -211,7 +262,7 @@
     M.api("/rest/v1/maroor_clients", {
       method: "POST",
       prefer: "return=representation",
-      body: { name: sheetClient, service: svc }
+      body: { name: sheetClient, service: svc, created_by_name: (who() || {}).name || null, created_by_phone: (who() || {}).phone || null }
     }).then(function (res) {
       var row = res && res[0];
       M.toast("اتسجلت " + M.serviceLabel(svc) + " لـ " + sheetClient + " — مستني تأكيد المكتب", "ok");
@@ -290,6 +341,8 @@
     pendingId = null;
     $confirmCard.classList.add("hidden");
   });
+
+  if (who()) setWho(who()); else openWho();
 
   loadClients();
   setInterval(loadClients, 60000);

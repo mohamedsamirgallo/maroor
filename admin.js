@@ -112,7 +112,7 @@
     if (loading) return Promise.resolve();
     loading = true;
     return Promise.all([
-      authApi("/rest/v1/maroor_clients?select=id,name,phone,service,price,status,created_at,confirmed_at&order=created_at.desc&limit=1000"),
+      authApi("/rest/v1/maroor_clients?select=id,name,phone,service,price,status,created_at,confirmed_at,created_by_name,created_by_phone&order=created_at.desc&limit=1000"),
       authApi("/rest/v1/maroor_service_prices?select=service,price")
     ])
       .then(function (res) {
@@ -158,7 +158,9 @@
           '<div class="head">' +
             '<div><div class="nm">' + esc(r.name) + '</div>' +
             '<div class="when">' + esc(M.fmtDate(r.created_at)) + " · " + esc(M.fmtTime(r.created_at)) + "</div>" +
-            (r.phone ? '<div class="ph">' + esc(r.phone) + "</div>" : "") + "</div>" +
+            (r.phone ? '<div class="ph">' + esc(r.phone) + "</div>" : "") +
+          '<div class="who">سجّلها: ' + esc(r.created_by_name || "—") + (r.created_by_phone ? " · " + esc(r.created_by_phone) : "") + "</div>" +
+            '<div class="who">سجّلها: ' + esc(r.created_by_name || "—") + (r.created_by_phone ? " · " + esc(r.created_by_phone) : "") + "</div></div>" +
             '<span class="chip amber">' + esc(M.serviceLabel(r.service)) + "</span>" +
           "</div>" +
           '<div class="row">' +
@@ -172,11 +174,19 @@
     }
 
     /* العملاء المؤكدين */
+    var shown = confirmed.filter(function (r) {
+      if (!clientFilter) return true;
+      var hay = M.normName(r.name) + " " + M.normName(r.phone || "") + " " + M.normName(r.created_by_name || "") + " " + M.normName(r.created_by_phone || "");
+      return hay.indexOf(clientFilter) !== -1;
+    });
+
     if (!confirmed.length) {
       $("confirmedList").innerHTML = '<p class="empty">مفيش عملاء مؤكدين لسه.</p>';
+    } else if (!shown.length) {
+      $("confirmedList").innerHTML = '<p class="empty">مفيش نتايج للفلتر دا.</p>';
     } else {
       var h2 = "";
-      confirmed.forEach(function (r) {
+      shown.forEach(function (r) {
         h2 += '<div class="adm" data-id="' + r.id + '">' +
           '<div class="head">' +
             '<span class="chip">' + esc(M.serviceLabel(r.service)) + "</span>" +
@@ -187,6 +197,7 @@
             '<input type="number" class="price-in" inputmode="decimal" min="0" step="1" value="' + (r.price == null ? "" : r.price) + '">' +
           "</div>" +
           (r.phone ? '<div class="ph">' + esc(r.phone) + "</div>" : "") +
+          '<div class="who">سجّلها: ' + esc(r.created_by_name || "—") + (r.created_by_phone ? " · " + esc(r.created_by_phone) : "") + "</div>" +
           '<div class="actions">' +
             '<button class="btn small save-btn" type="button">حفظ</button>' +
             '<button class="btn small rec-btn" type="button">السجل</button>' +
@@ -233,6 +244,15 @@
         .catch(function (err) { e.target.disabled = false; M.toast("المسح ماحصلش: " + err.message, "err"); });
     }
   });
+
+  var clientFilter = "";
+  var $filter = $("filterClients");
+  if ($filter) {
+    $filter.addEventListener("input", function () {
+      clientFilter = M.normName($filter.value);
+      render();
+    });
+  }
 
   $("confirmedList").addEventListener("click", function (e) {
     var card = e.target.closest(".adm");
@@ -437,6 +457,7 @@
         '<span class="tx-body">' +
           '<span class="tx-svc">' + esc(M.serviceLabel(r.service)) + "</span>" +
           '<span class="tx-date">' + esc(M.fmtDate(r.created_at)) + "</span>" +
+          (r.created_by_name ? '<span class="who">سجّلها: ' + esc(r.created_by_name) + "</span>" : "") +
         "</span>" +
         '<span class="tx-price">' + esc(M.money(r.price)) + "</span>" +
       "</div>";
