@@ -377,7 +377,7 @@
         return M.api("/rest/v1/rpc/maroor_add_transaction", {
           method: "POST",
           body: {
-            p_name: client, p_service: it.service, p_price: it.price,
+            p_name: client, p_phone: null, p_service: it.service, p_price: it.price,
             p_creator_name: w.name || null, p_creator_phone: w.phone || null
           }
         }).then(function (id) { if (id) ids.push({ id: id, name: client, service: it.service, price: it.price }); });
