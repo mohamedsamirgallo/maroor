@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=202612084">
+<link rel="stylesheet" href="styles.css?v=202612085">
 </head>
 <body>
 
@@ -108,6 +108,16 @@
       <input id="confirmPassIn" type="text" autocomplete="off" placeholder="اكتب باسورد التأكيد">
       <div class="spacer"></div>
       <button class="btn secondary" id="saveConfirmPass" type="button">حفظ باسورد التأكيد</button>
+
+      <div class="spacer"></div>
+      <h2 style="margin-top:20px"><span class="dot" style="background:#7c3aed"></span> باسورد دخول الإدارة</h2>
+      <p class="hint">ده الباسورد اللي بتفتح بيه صفحة الإدارة (الإيميل admin@maroor.app). تقدر تغيّره وقت ما تحب، واكتبه في مكان تعرفه. ٨ حروف على الأقل.</p>
+      <input id="newLoginPass" type="password" autocomplete="new-password" placeholder="الباسورد الجديد">
+      <div class="spacer"></div>
+      <div class="bar">
+        <button class="btn secondary" id="toggleNewLoginPass" type="button">إظهار</button>
+        <button class="btn" id="saveLoginPass" type="button">حفظ باسورد الدخول</button>
+      </div>
     </section>
 
     <div class="bar">
@@ -135,10 +145,10 @@
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-<script src="config.js?v=202612084"></script>
-<script src="icons.js?v=202612084"></script>
-<script src="common.js?v=202612084"></script>
-<script src="xlsx.js?v=202612084"></script>
-<script src="admin.js?v=202612084"></script>
+<script src="config.js?v=202612085"></script>
+<script src="icons.js?v=202612085"></script>
+<script src="common.js?v=202612085"></script>
+<script src="xlsx.js?v=202612085"></script>
+<script src="admin.js?v=202612085"></script>
 </body>
 </html>

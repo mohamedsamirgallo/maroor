@@ -590,6 +590,42 @@
     }).then(function () { btn.disabled = false; });
   });
 
+  /* ---------- باسورد دخول الإدارة ---------- */
+  $("toggleNewLoginPass").addEventListener("click", function () {
+    var inp = $("newLoginPass");
+    var show = inp.type === "password";
+    inp.type = show ? "text" : "password";
+    this.textContent = show ? "إخفاء" : "إظهار";
+  });
+
+  $("saveLoginPass").addEventListener("click", function () {
+    var v = ($("newLoginPass").value || "").trim();
+    if (v.length < 8) { M.toast("الباسورد قصير (٨ حروف على الأقل)", "err"); return; }
+    var btn = $("saveLoginPass");
+    btn.disabled = true;
+    token().then(function (t) {
+      return fetch(CFG.supabaseUrl + "/auth/v1/user", {
+        method: "PUT",
+        headers: {
+          apikey: CFG.supabaseKey,
+          Authorization: "Bearer " + t,
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({ password: v })
+      }).then(function (r) {
+        if (!r.ok) {
+          return r.text().then(function (txt) { throw new Error(txt.slice(0, 160)); });
+        }
+        $("newLoginPass").value = "";
+        $("newLoginPass").type = "password";
+        $("toggleNewLoginPass").textContent = "إظهار";
+        M.toast("تم تغيير باسورد الدخول. استخدم الجديد من المرة الجاية.", "ok");
+      });
+    }).catch(function (err) {
+      M.toast("ماحصلش التغيير: " + err.message, "err");
+    }).then(function () { btn.disabled = false; });
+  });
+
   /* ---------- التابات ---------- */
   function setTab(t) {
     tab = t;
