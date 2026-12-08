@@ -93,7 +93,7 @@
     $("whoami").textContent = mgr ? CFG.officeName : (session.full_name || "موظف") + " · " + CFG.officeName;
     ["panelPending", "panelClients", "panelAdd", "panelPrices", "panelStaff", "panelReports",
      "panelEmpAdd", "panelEmpList"].forEach(function (p) { $(p).classList.add("hidden"); });
-    if (mgr) { setTab("pending"); loadAll(); }
+    if (mgr) { setTab("pending"); loadAll(); housekeeping(); }
     else { setTab("empAdd"); }
   }
 
@@ -254,6 +254,13 @@
         $("cntPending").textContent = (r && r.total) || 0;
         renderPending();
       }).catch(function (e) { M.toast("مش قادر أجيب المستني: " + e.message, "err"); });
+  }
+
+  function housekeeping() {
+    // بيشتغل مرة كل يوم للنسخة الاحتياطية وكل أسبوع لإكسل الأسبوع،
+    // حتى لو السيرفر المجدول ماشتغلش. الأخطاء بتتجاهل عشان ماتعطّلش الشغل.
+    api("/rest/v1/rpc/maroor_backup_if_due", { method: "POST", body: {} }).catch(function () {});
+    api("/rest/v1/rpc/maroor_weekly_if_due", { method: "POST", body: {} }).catch(function () {});
   }
 
   function loadAll() {
