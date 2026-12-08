@@ -372,3 +372,71 @@ body.locked{overflow:hidden}
 .prow-form .pname{font-size:14px;font-weight:600;line-height:1.3}
 .prow-form input{text-align:center}
 .sheet-prices{padding-top:8px}
+
+/* ===== v2: مكوّن الخدمات والأسعار ===== */
+.tabs{flex-wrap:wrap}
+.tabs button{flex:1 1 28%}
+.pick{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin-top:10px}
+.pick-btn{
+  display:flex;flex-direction:column;align-items:center;gap:5px;
+  border:1.5px solid var(--line);background:#fff;border-radius:12px;
+  padding:9px 4px;font-family:inherit;color:var(--ink);
+}
+.pick-btn .pick-ico{display:grid;place-items:center;width:34px;height:34px;border-radius:10px;background:var(--green-soft)}
+.pick-btn .pick-ico svg{width:19px;height:19px;stroke:var(--green);fill:none;stroke-width:1.7}
+.pick-btn .pick-lbl{font-size:11px;font-weight:700;line-height:1.25;text-align:center}
+.pick-btn[aria-pressed=true]{border-color:var(--green);background:var(--green-soft)}
+.pick-btn[aria-pressed=true] .pick-ico{background:#fff}
+.pick-btn:active{transform:scale(.985)}
+.prices{margin-top:8px}
+.prow-form{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+.prow-form .pname{flex:1;font-size:13px;font-weight:600}
+.prow-form input{width:104px;padding:9px 10px;text-align:center}
+.tot{display:flex;justify-content:space-between;align-items:center;margin-top:8px;padding-top:8px;border-top:1px dashed var(--line);font-size:13px;color:var(--muted)}
+.tot b{font-size:16px;color:var(--green-dark)}
+
+/* ===== قايمة الحسابات ===== */
+.client.static{cursor:default}
+.bal{font-size:13px;font-weight:800;white-space:nowrap}
+.due{color:var(--red)}
+.ok{color:var(--green-dark)}
+
+/* ===== الموظفين والتقارير ===== */
+.staff,.rep{border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:10px;background:#fff}
+.staff .head{display:flex;gap:10px;align-items:center}
+.staff .info{flex:1;min-width:0}
+.staff .nm{font-weight:700;font-size:15px;display:block}
+.staff .meta{font-size:12px;color:var(--muted);display:flex;gap:6px;flex-wrap:wrap;margin-top:2px;align-items:center}
+.staff .actions{display:flex;gap:8px;margin-top:10px}
+.staff .actions .btn{flex:1}
+.rep{display:flex;align-items:center;gap:10px}
+.rep .info{flex:1;min-width:0}
+.rep .nm{font-weight:700;font-size:14.5px;display:block}
+.rep .meta{font-size:12px;color:var(--muted)}
+
+/* ===== شيت حساب العميل ===== */
+.sheet.wide{max-height:92vh}
+.acc-tot{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:4px 0 12px}
+.acc-tot>div{background:#f5f8f7;border-radius:12px;padding:9px 10px;text-align:center}
+.acc-tot span{display:block;font-size:11.5px;color:var(--muted)}
+.acc-tot b{font-size:15px}
+.acc-h2{font-size:15px;margin:16px 0 8px;display:flex;align-items:center;gap:8px}
+.txlist{display:flex;flex-direction:column;gap:9px}
+.tx{border:1px solid var(--line);border-radius:13px;padding:11px;background:#fff}
+.tx-head{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.tx-date{font-size:12px;color:var(--muted)}
+.tx-total{font-weight:800;font-size:15px}
+.tx-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:7px}
+.tx-nums{display:flex;flex-wrap:wrap;gap:10px;margin-top:7px;font-size:12.5px;color:var(--muted)}
+.tx-actions{display:flex;gap:7px;margin-top:9px}
+.tx-actions .btn{flex:1}
+.payform{margin-top:9px;display:flex;flex-direction:column;gap:7px;background:#f7f9f8;border-radius:11px;padding:9px}
+.payform select,.payform input{padding:9px 10px;border-radius:9px;border:1.5px solid var(--line);font-family:inherit}
+.editslot{margin-top:9px;background:#f7f9f8;border-radius:11px;padding:9px}
+.editslot .save-edit{margin-top:8px}
+.ledger{display:flex;flex-direction:column;gap:6px}
+.lrow{display:flex;align-items:center;gap:8px;flex-wrap:wrap;border:1px solid var(--line);border-radius:11px;padding:8px 10px;font-size:13px}
+.lrow .when{font-size:11.5px;color:var(--muted)}
+.lrow .note{font-size:11.5px;color:var(--muted);flex:1 1 100%}
+.lrow .btn{margin-inline-start:auto}
+.row3{display:grid;grid-template-columns:1fr 1fr;gap:8px}
