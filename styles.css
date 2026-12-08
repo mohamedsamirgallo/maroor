@@ -422,7 +422,7 @@ body.locked{overflow:hidden}
 .acc-tot b{font-size:15px}
 .acc-h2{font-size:15px;margin:16px 0 8px;display:flex;align-items:center;gap:8px}
 .txlist{display:flex;flex-direction:column;gap:9px}
-.tx{border:1px solid var(--line);border-radius:13px;padding:11px;background:#fff}
+.tx{display:block;border:1px solid var(--line);border-radius:13px;padding:11px;background:#fff}
 .tx-head{display:flex;justify-content:space-between;align-items:center;gap:8px}
 .tx-date{font-size:12px;color:var(--muted)}
 .tx-total{font-weight:800;font-size:15px}
@@ -440,3 +440,8 @@ body.locked{overflow:hidden}
 .lrow .note{font-size:11.5px;color:var(--muted);flex:1 1 100%}
 .lrow .btn{margin-inline-start:auto}
 .row3{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+
+.stat .v{white-space:nowrap}
+.acc-tot b{white-space:nowrap}
+.tx-head{flex-wrap:wrap}
+.sheet.wide{width:100%}
