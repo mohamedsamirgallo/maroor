@@ -221,7 +221,9 @@
       if (b) b.textContent = money(total());
       onChange();
     });
-    return { set: set, value: value, total: total };
+    var api = { set: set, value: value, total: total };
+    set(opts.value || []);
+    return api;
   }
 
   /* ---------- تحميل بيانات المدير ---------- */
@@ -281,8 +283,7 @@
           '<button class="btn small danger del-btn" type="button">مسح</button>' +
         "</div>";
       box.appendChild(el);
-      el._picker = Picker(el.querySelector(".picker-slot"), {});
-      if (v.items && v.items.length) el._picker.set(v.items);
+      el._picker = Picker(el.querySelector(".picker-slot"), { value: (v.items || []) });
     });
   }
 
