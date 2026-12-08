@@ -511,6 +511,7 @@
 
   /* ---------- شيت حساب العميل ---------- */
   var accClient = null;
+  var accBal = 0;
 
   function openAccount(name) {
     api("/rest/v1/rpc/maroor_admin_client", { method: "POST", body: { p_name: name } })
@@ -554,6 +555,7 @@
         '<select class="pk"><option value="payment">سداد (دفع)</option><option value="charge">زيادة عليه</option><option value="discount">نقصان</option></select>' +
         '<input class="pa" type="number" inputmode="decimal" min="0" step="1" placeholder="المبلغ">' +
         '<input class="pn" type="text" placeholder="ملاحظة (اختياري)">' +
+        '<div class="payprev"></div>' +
         '<button class="btn small pay-save" type="button">حفظ</button>' +
       "</div>" +
       '<div class="editslot hidden"></div>' +
@@ -570,6 +572,7 @@
     var paid = pays.filter(function (p) { return p.kind === "payment"; }).reduce(function (a, p) { return a + Number(p.amount); }, 0);
     var due = charges + extra - disc;
     var balance = due - paid;
+    accBal = balance;
 
     $("accAv").textContent = M.initials(d.name || "؟");
     $("accName").textContent = d.name || "—";
@@ -609,11 +612,45 @@
       .then(function (d) { accClient = d || {}; renderAccount(); return loadDashboard(); });
   }
 
+  function payPreview(tx) {
+    var form = tx.querySelector(".payform");
+    if (!form) return;
+    var box = form.querySelector(".payprev");
+    if (!box) return;
+    var amount = Number(form.querySelector(".pa").value || 0);
+    var kind = form.querySelector(".pk").value;
+    if (!amount || amount <= 0) {
+      box.innerHTML = '<span class="hint">اكتب المبلغ وهتشوف المتبقي بعد العملية هنا</span>';
+      return;
+    }
+    var after = kind === "charge" ? accBal + amount : accBal - amount;
+    var label = kind === "payment" ? "بعد الدفعة" : (kind === "charge" ? "بعد الزيادة" : "بعد النقصان");
+    var html = "<span>المتبقي على العميل " + label + ': <b class="' + (after > 0 ? "due" : "ok") + '">' + money(after) + "</b></span>";
+    if (kind === "payment" && amount > accBal && accBal > 0) {
+      html += '<span class="hint">دفعة أكبر من المتبقي بـ ' + money(amount - accBal) + "</span>";
+    }
+    if (after < 0) html += '<span class="hint">يبقى ليه ' + money(-after) + "</span>";
+    if (after === 0) html += '<span class="hint">الحساب هيتقفل بالكامل</span>';
+    box.innerHTML = html;
+  }
+
+  $("accBody").addEventListener("input", function (e) {
+    var tx = e.target.closest ? e.target.closest(".tx") : null;
+    if (tx && e.target.classList.contains("pa")) payPreview(tx);
+  });
+
+  $("accBody").addEventListener("change", function (e) {
+    var tx = e.target.closest ? e.target.closest(".tx") : null;
+    if (tx && e.target.classList.contains("pk")) payPreview(tx);
+  });
+
   $("accBody").addEventListener("click", function (e) {
     var tx = e.target.closest ? e.target.closest(".tx") : null;
 
     if (e.target.classList.contains("pay-btn") && tx) {
-      tx.querySelector(".payform").classList.toggle("hidden");
+      var pf = tx.querySelector(".payform");
+      pf.classList.toggle("hidden");
+      if (!pf.classList.contains("hidden")) payPreview(tx);
       return;
     }
 
