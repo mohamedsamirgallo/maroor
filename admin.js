@@ -624,8 +624,9 @@
       return;
     }
     var after = kind === "charge" ? accBal + amount : accBal - amount;
+    var shown = after < 0 ? 0 : after;
     var label = kind === "payment" ? "بعد الدفعة" : (kind === "charge" ? "بعد الزيادة" : "بعد النقصان");
-    var html = "<span>المتبقي على العميل " + label + ': <b class="' + (after > 0 ? "due" : "ok") + '">' + money(after) + "</b></span>";
+    var html = "<span>المتبقي على العميل " + label + ': <b class="' + (shown > 0 ? "due" : "ok") + '">' + money(shown) + "</b></span>";
     if (kind === "payment" && amount > accBal && accBal > 0) {
       html += '<span class="hint">دفعة أكبر من المتبقي بـ ' + money(amount - accBal) + "</span>";
     }
