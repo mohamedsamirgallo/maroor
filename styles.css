@@ -454,3 +454,13 @@ body.locked{overflow:hidden}
 /* payment form heading + bigger tap targets */
 .payh{font-size:13px;font-weight:800;color:var(--green-dark)}
 .tx-actions .btn{min-height:40px}
+
+/* الحساب القديم */
+.lgcard{margin:10px 0 4px;border:1px solid #e6e0f5;background:#faf8ff;border-radius:12px;padding:10px}
+.lg-h{font-size:13px;font-weight:800;color:#5b21b6;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.lg-v{font-size:15px;margin:6px 0}
+.lg-form{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.lg-form input,.lg-form select{padding:8px 10px;border-radius:9px;border:1.5px solid var(--line);font-family:inherit;font-size:14px}
+.lg-form .lg-a{width:112px}
+.lg-form .lg-n{flex:1 1 130px}
+.lg-form .btn{min-height:38px}

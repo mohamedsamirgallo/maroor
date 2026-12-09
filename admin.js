@@ -563,6 +563,23 @@
     "</div>";
   }
 
+  function legacyCardHtml(lg) {
+    var val = lg
+      ? '<div class="lg-v">' + (lg.direction === "credit" ? "له " : "عليه ") + "<b>" + money(lg.amount) + "</b>" +
+        '<span class="hint"> · ' + esc(M.fmtDate(lg.updated_at)) + "</span></div>"
+      : '<div class="lg-v hint">مفيش حساب قديم مسجل للعميل ده</div>';
+    return '<div class="lgcard">' +
+      '<div class="lg-h"><span class="dot" style="background:#7c3aed"></span> حساب قديم ' +
+        '<span class="hint">(اختياري · منفصل عن حساب الأبلكيشن)</span></div>' + val +
+      '<div class="lg-form">' +
+        '<input class="lg-a" type="number" inputmode="decimal" min="0" step="1" placeholder="المبلغ">' +
+        '<select class="lg-d"><option value="owed">عليه فلوس</option><option value="credit">له فلوس</option></select>' +
+        '<input class="lg-n" type="text" placeholder="ملاحظة (اختياري)">' +
+        '<button class="btn small lg-save" type="button">حفظ الحساب القديم</button>' +
+        (lg ? '<button class="btn small danger lg-clear" type="button">مسح</button>' : "") +
+      "</div></div>";
+  }
+
   function renderAccount() {
     var d = accClient;
     if (!d) return;
@@ -584,6 +601,8 @@
       '<div><span>دفع</span><b>' + money(paid) + "</b></div>" +
       '<div><span>المتبقي</span><b class="' + (balance > 0 ? "due" : "ok") + '">' + money(balance) + "</b></div>" +
       "</div>";
+
+    h += legacyCardHtml(d.legacy);
 
     h += '<div class="txlist">';
     if (!visits.length) h += '<p class="empty">مفيش معاملات لسه.</p>';
@@ -647,6 +666,24 @@
   });
 
   $("accBody").addEventListener("click", function (e) {
+    if (e.target.classList.contains("lg-save") || e.target.classList.contains("lg-clear")) {
+      var card = e.target.closest(".lgcard");
+      var clearing = e.target.classList.contains("lg-clear");
+      var amount = clearing ? 0 : Number(card.querySelector(".lg-a").value);
+      var dir = card.querySelector(".lg-d").value;
+      var note = card.querySelector(".lg-n").value;
+      if (!clearing && (!amount || amount <= 0)) { M.toast("اكتب مبلغ الحساب القديم", "err"); return; }
+      e.target.disabled = true;
+      api("/rest/v1/rpc/maroor_admin_legacy_set", { method: "POST",
+        body: { p_client_name: accClient.name, p_amount: amount, p_direction: dir, p_note: note } })
+        .then(function () {
+          M.toast(clearing ? "تم مسح الحساب القديم" : "تم حفظ الحساب القديم", "ok");
+          return reloadAccount();
+        })
+        .catch(function (err) { e.target.disabled = false; M.toast("ماحصلش: " + err.message, "err"); });
+      return;
+    }
+
     var tx = e.target.closest ? e.target.closest(".tx") : null;
 
     if (e.target.classList.contains("pay-btn") && tx) {
@@ -812,10 +849,32 @@
     return m;
   }
 
+  function legacySheet(legacy) {
+    var rows = [hdr(["م", "العميل", "النوع", "المبلغ (ج.م)", "التاريخ"])];
+    var owed = 0, credit = 0;
+    (legacy || []).forEach(function (l, i) {
+      var isCredit = l.direction === "credit";
+      if (isCredit) credit += Number(l.amount); else owed += Number(l.amount);
+      rows.push([i + 1, l.client_name, isCredit ? "له فلوس" : "عليه فلوس", Number(l.amount), shortDate(l.updated_at)]);
+    });
+    if (!(legacy || []).length) rows.push(["", "مفيش حسابات قديمة مسجلة", "", "", ""]);
+    rows.push([]);
+    rows.push([{ v: "إجمالي اللي عليهم", b: true }, "", "", { v: owed, b: true }, ""]);
+    rows.push([{ v: "إجمالي اللي لهم", b: true }, "", "", { v: credit, b: true }, ""]);
+    return rows;
+  }
+
   function buildWeekly(p) {
     var visits = p.visits || [], items = p.items || [], pays = p.payments || [];
     var iv = groupItems(items);
     var cp = byClientPayments(pays);
+    var legacy = p.legacy || [];
+    var lgBy = {};
+    var tLegOwed = 0, tLegCredit = 0;
+    legacy.forEach(function (l) {
+      lgBy[M.normName(l.client_name)] = l;
+      if (l.direction === "credit") tLegCredit += Number(l.amount); else tLegOwed += Number(l.amount);
+    });
     var clients = {};
 
     var r1 = [hdr(["م", "العميل", "التليفون", "التاريخ", "الخدمة", "السعر (ج.م)"])];
@@ -837,7 +896,7 @@
 
     var head2 = ["العميل", "التليفون", "عدد المعاملات"];
     CFG.services.forEach(function (s) { head2.push(s.label); });
-    head2 = head2.concat(["إجمالي عليه", "دفع", "المتبقي"]);
+    head2 = head2.concat(["إجمالي عليه", "دفع", "المتبقي", "حساب قديم"]);
     var r2 = [hdr(head2)];
     var tSvc = {}, tCharges = 0, tPaid = 0;
     Object.keys(clients).forEach(function (k) {
@@ -846,6 +905,8 @@
       var row = [c.name, c.phone, c.visits];
       CFG.services.forEach(function (s) { var v = c.svc[s.id] || 0; row.push(v); tSvc[s.id] = (tSvc[s.id] || 0) + v; });
       row.push(due, pay.paid, due - pay.paid);
+      var lg = lgBy[k];
+      row.push(lg ? (lg.direction === "credit" ? "له " : "عليه ") + Number(lg.amount) : "");
       tCharges += due; tPaid += pay.paid;
       r2.push(row);
     });
@@ -863,10 +924,15 @@
     r3.push([{ v: "إجمالي الأسبوع", b: true }, { v: n, b: true }, { v: tot, b: true }]);
     r3.push([{ v: "إجمالي اللي ليك بره (متبقي على العملاء)", b: true }, "", { v: tCharges - tPaid, b: true }]);
     r3.push([{ v: "إجمالي اللي دخل لك (مسدد)", b: true }, "", { v: tPaid, b: true }]);
+    r3.push([]);
+    r3.push([{ v: "إجمالي الحساب القديم (عليه)", b: true }, "", { v: tLegOwed, b: true }]);
+    r3.push([{ v: "إجمالي الحساب القديم (له)", b: true }, "", { v: tLegCredit, b: true }]);
 
+    var r4 = legacySheet(legacy);
     var wb = window.MaroorXlsx.build([
       { name: "معاملات الأسبوع", rows: r1, cols: [6, 26, 16, 14, 24, 14], freeze: 1 },
-      { name: "ملخص العملاء", rows: r2, cols: [26, 16, 12, 11, 13, 11, 12, 12, 12, 11, 14, 12, 13], freeze: 1 },
+      { name: "ملخص العملاء", rows: r2, cols: [26, 16, 12, 11, 13, 11, 12, 12, 12, 11, 14, 12, 13, 14], freeze: 1 },
+      { name: "الحساب القديم", rows: r4, cols: [6, 26, 14, 14, 14], freeze: 1 },
       { name: "الإجماليات", rows: r3, cols: [34, 16, 20], freeze: 1 }
     ]);
     saveBlob(wb, "اكسل-الأسبوع-" + (p.week_end ? String(p.week_end).slice(0, 10) : today()) + ".xlsx");
@@ -882,6 +948,14 @@
       if (x.kind === "payment") t.paid += Number(x.amount);
       else if (x.kind === "charge") t.extra += Number(x.amount);
       else t.disc += Number(x.amount);
+    });
+
+    var legacy = p.legacy || [];
+    var lgBy = {};
+    var tLegOwed = 0, tLegCredit = 0;
+    legacy.forEach(function (l) {
+      lgBy[M.normName(l.client_name)] = l;
+      if (l.direction === "credit") tLegCredit += Number(l.amount); else tLegOwed += Number(l.amount);
     });
 
     var r1 = [hdr(["م", "العميل", "التليفون", "التاريخ", "الخدمات", "السعر", "دفع", "زيادة", "نقصان", "المتبقي", "الحالة"])];
@@ -905,11 +979,13 @@
         v.status === "confirmed" ? "مؤكد" : "مستني"]);
     });
 
-    var r2 = [hdr(["العميل", "التليفون", "عدد المعاملات", "إجمالي عليه", "دفع", "زيادة", "نقصان", "المتبقي"])];
+    var r2 = [hdr(["العميل", "التليفون", "عدد المعاملات", "إجمالي عليه", "دفع", "زيادة", "نقصان", "المتبقي", "حساب قديم"])];
     Object.keys(clients).forEach(function (k) {
       var c = clients[k];
       var due = c.total + c.extra - c.disc;
-      r2.push([c.name, c.phone, c.count, due, c.paid, c.extra, c.disc, due - c.paid]);
+      var lg = lgBy[k];
+      r2.push([c.name, c.phone, c.count, due, c.paid, c.extra, c.disc, due - c.paid,
+        lg ? (lg.direction === "credit" ? "له " : "عليه ") + Number(lg.amount) : ""]);
     });
 
     var r3 = [hdr(["البند", "القيمة (ج.م)"])];
@@ -919,10 +995,15 @@
     r3.push([]);
     r3.push([{ v: "عدد المعاملات", b: true }, { v: n, b: true }]);
     r3.push([{ v: "عدد العملاء", b: true }, { v: Object.keys(clients).length, b: true }]);
+    r3.push([]);
+    r3.push([{ v: "إجمالي الحساب القديم (عليه)", b: true }, { v: tLegOwed, b: true }]);
+    r3.push([{ v: "إجمالي الحساب القديم (له)", b: true }, { v: tLegCredit, b: true }]);
 
+    var r4 = legacySheet(legacy);
     var wb = window.MaroorXlsx.build([
       { name: "السداد", rows: r1, cols: [6, 24, 16, 13, 34, 12, 11, 11, 11, 12, 10], freeze: 1 },
-      { name: "حساب كل عميل", rows: r2, cols: [26, 16, 12, 14, 12, 11, 11, 13], freeze: 1 },
+      { name: "حساب كل عميل", rows: r2, cols: [26, 16, 12, 14, 12, 11, 11, 13, 14], freeze: 1 },
+      { name: "الحساب القديم", rows: r4, cols: [6, 26, 14, 14, 14], freeze: 1 },
       { name: "الإجماليات", rows: r3, cols: [34, 18], freeze: 1 }
     ]);
     saveBlob(wb, "اكسل-السداد-" + today() + ".xlsx");
