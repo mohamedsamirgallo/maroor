@@ -548,12 +548,13 @@
         '<span class="' + (remain > 0 ? "due" : "ok") + '">المتبقي: ' + money(remain) + "</span></div>" +
       '<div class="tx-actions">' +
         '<button class="btn small pay-btn" type="button">سداد</button>' +
-        '<button class="btn small secondary edit-btn" type="button">تعديل</button>' +
+        '<button class="btn small secondary edit-btn" type="button">تعديل الخدمات</button>' +
         '<button class="btn small danger delv-btn" type="button">مسح</button>' +
       "</div>" +
       '<div class="payform hidden">' +
+        '<div class="payh">سجّل المبلغ المدفوع</div>' +
         '<select class="pk"><option value="payment">سداد (دفع)</option><option value="charge">زيادة عليه</option><option value="discount">نقصان</option></select>' +
-        '<input class="pa" type="number" inputmode="decimal" min="0" step="1" placeholder="المبلغ">' +
+        '<input class="pa" type="number" inputmode="decimal" min="0" step="1" placeholder="المبلغ المدفوع">' +
         '<input class="pn" type="text" placeholder="ملاحظة (اختياري)">' +
         '<div class="payprev"></div>' +
         '<button class="btn small pay-save" type="button">حفظ</button>' +
@@ -650,8 +651,15 @@
 
     if (e.target.classList.contains("pay-btn") && tx) {
       var pf = tx.querySelector(".payform");
-      pf.classList.toggle("hidden");
-      if (!pf.classList.contains("hidden")) payPreview(tx);
+      var es = tx.querySelector(".editslot");
+      var opening = pf.classList.contains("hidden");
+      if (es) { es.classList.add("hidden"); es.innerHTML = ""; }
+      pf.classList.toggle("hidden", !opening);
+      if (opening) {
+        payPreview(tx);
+        var pa = pf.querySelector(".pa");
+        if (pa && window.innerWidth > 480) setTimeout(function () { pa.focus(); }, 60);
+      }
       return;
     }
 
@@ -674,6 +682,8 @@
 
     if (e.target.classList.contains("edit-btn") && tx) {
       var slot = tx.querySelector(".editslot");
+      var pf2 = tx.querySelector(".payform");
+      if (pf2) pf2.classList.add("hidden");
       if (!slot.classList.contains("hidden")) { slot.classList.add("hidden"); slot.innerHTML = ""; return; }
       var v = (accClient.visits || []).filter(function (x) { return x.id === tx.dataset.id; })[0];
       slot.classList.remove("hidden");
