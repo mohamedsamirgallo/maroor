@@ -476,22 +476,69 @@
     "</button>";
   }
 
-  function loadAccounts(reset) {
-    if (reset) { accState.offset = 0; }
-    return api("/rest/v1/rpc/maroor_admin_accounts", {
-      method: "POST",
-      body: { p_search: accState.q, p_offset: accState.offset, p_limit: 20 }
-    }).then(function (r) {
-      var rows = (r && r.rows) || [];
-      var box = $("accountsList");
-      if (reset) box.innerHTML = "";
-      rows.forEach(function (a) { box.insertAdjacentHTML("beforeend", accRowHtml(a)); });
-      accState.offset += rows.length;
-      $("accMoreBar").classList.toggle("hidden", rows.length < 20);
-      if (reset && !rows.length) {
-        box.innerHTML = '<p class="empty">' + (accState.q ? "مفيش عميل بالاسم دا." : "مفيش حسابات لسه.") + "</p>";
+  var accAll = null;
+
+  function buildAccRows(p, q) {
+    var visits = p.visits || [], items = p.items || [], pays = p.payments || [], legacy = p.legacy || [];
+    var iv = groupItems(items);
+    var byVisit = {};
+    pays.forEach(function (x) {
+      if (!x.visit_id) return;
+      var t = byVisit[x.visit_id] || (byVisit[x.visit_id] = { paid: 0, extra: 0, disc: 0 });
+      if (x.kind === "payment") t.paid += Number(x.amount);
+      else if (x.kind === "charge") t.extra += Number(x.amount);
+      else t.disc += Number(x.amount);
+    });
+    var lgBy = {};
+    legacy.forEach(function (l) { lgBy[M.normName(l.client_name)] = l; });
+    var agg = {};
+    visits.forEach(function (v) {
+      var list = iv[v.id] || [];
+      if (!list.length) return;
+      var k = M.normName(v.client_name);
+      var c = agg[k] || (agg[k] = { name: v.client_name, phone: v.client_phone || "", visits: 0, owed: 0, paid: 0, last_at: v.created_at });
+      var total = list.reduce(function (a, i) { return a + Number(i.price || 0); }, 0);
+      var t = byVisit[v.id] || { paid: 0, extra: 0, disc: 0 };
+      c.visits++;
+      c.owed += total + t.extra - t.disc;
+      c.paid += t.paid;
+      if (v.client_phone) c.phone = v.client_phone;
+      if (new Date(v.created_at) > new Date(c.last_at)) c.last_at = v.created_at;
+    });
+    Object.keys(agg).forEach(function (k) {
+      var c = agg[k];
+      var lg = lgBy[k];
+      if (lg) {
+        if (lg.direction === "credit") c.paid += Number(lg.amount);
+        else c.owed += Number(lg.amount);
       }
-    }).catch(function (e) { M.toast("مش قادر أجيب الحسابات: " + e.message, "err"); });
+      c.balance = c.owed - c.paid;
+    });
+    var rows = Object.keys(agg).map(function (k) { return agg[k]; });
+    if (q) {
+      var qq = q.toLowerCase();
+      rows = rows.filter(function (c) { return c.name.toLowerCase().indexOf(qq) >= 0 || (c.phone || "").indexOf(q) >= 0; });
+    }
+    rows.sort(function (a, b) { return new Date(b.last_at) - new Date(a.last_at); });
+    return rows;
+  }
+
+  function loadAccounts(reset) {
+    var box = $("accountsList");
+    if (reset) box.innerHTML = '<div class="skeleton"></div><div class="skeleton"></div>';
+    return api("/rest/v1/rpc/maroor_admin_export_all", { method: "POST", body: {} })
+      .then(function (p) {
+        accAll = p || {};
+        var rows = buildAccRows(accAll, accState.q);
+        box.innerHTML = "";
+        if (!rows.length) {
+          box.innerHTML = '<p class="empty">' + (accState.q ? "مفيش عميل بالاسم دا." : "مفيش حسابات لسه.") + "</p>";
+          return;
+        }
+        rows.slice(0, 50).forEach(function (a) { box.insertAdjacentHTML("beforeend", accRowHtml(a)); });
+        $("accMoreBar").classList.add("hidden");
+      })
+      .catch(function (e) { box.innerHTML = '<p class="empty">مش قادر أجيب الحسابات دلوقتي.</p>'; });
   }
 
   $("accMoreBtn").addEventListener("click", function () { loadAccounts(false); });
