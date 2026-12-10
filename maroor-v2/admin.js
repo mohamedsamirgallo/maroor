@@ -1160,7 +1160,8 @@
     if (!row || !e.target.classList.contains("dl-week")) return;
     e.target.disabled = true;
     api("/rest/v1/rpc/maroor_admin_weekly_payload", { method: "POST", body: { p_id: row.dataset.id } })
-      .then(function (p) { buildWeekly(p || {}); })
+      .then(function () { return api("/rest/v1/rpc/maroor_admin_export_all", { method: "POST", body: {} }); })
+      .then(function (all) { buildSummary(all || {}); })
       .catch(function (err) { M.toast("التحميل ماحصلش: " + err.message, "err"); })
       .then(function () { e.target.disabled = false; });
   });
