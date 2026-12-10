@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b4f44">
+<meta name="robots" content="noindex, nofollow">
+<title>لوحة الإدارة — مكتب المرور</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='6' fill='%230b4f44'/%3E%3Cpath d='M8 5 5.5 19M16 5l2.5 14M12 6v3M12 12v2.5M12 18v1' stroke='white' stroke-width='1.6' stroke-linecap='round' fill='none'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css?v=202612111">
+</head>
+<body>
+
+<!-- شاشة الدخول -->
+<div id="loginView" class="login-wrap">
+  <div class="login-card">
+    <div class="logo-lg" id="loginLogo"></div>
+    <h1>لوحة الإدارة</h1>
+    <p class="sub">مكتب المرور — دخول المدير أو الموظف</p>
+    <label class="field" for="loginUser">اسم المستخدم (للموظف)</label>
+    <input id="loginUser" type="text" autocomplete="username" placeholder="سيبه فاضي لو انت المدير">
+    <div class="spacer"></div>
+    <label class="field" for="loginPass">الباسورد</label>
+    <input id="loginPass" type="password" autocomplete="current-password" placeholder="••••••••" enterkeyhint="go">
+    <div class="spacer"></div>
+    <button class="btn" id="loginBtn" type="button">دخول</button>
+    <p class="err-msg" id="loginErr"></p>
+  </div>
+</div>
+
+<!-- اللوحة -->
+<div id="appView" class="hidden">
+  <header class="top">
+    <div class="top-inner">
+      <div class="logo" id="appLogo"></div>
+      <div style="flex:1">
+        <h1 id="appTitle">لوحة الإدارة</h1>
+        <p id="whoami">—</p>
+      </div>
+      <button class="btn small" id="logoutBtn" style="width:auto;background:rgba(255,255,255,.16)" type="button">خروج</button>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <div class="stats" id="statsBox">
+      <div class="stat money"><div class="k">دخل (مسدد)</div><div class="v" id="statPaid">0</div></div>
+      <div class="stat"><div class="k">مستحق على العملاء</div><div class="v" id="statDue">0</div></div>
+      <div class="stat"><div class="k">عملاء مؤكدين</div><div class="v" id="statClients">0</div></div>
+      <div class="stat"><div class="k">مستني التأكيد</div><div class="v" id="statPending">0</div></div>
+    </div>
+
+    <!-- تابات المدير -->
+    <div class="tabs" role="tablist" id="tabsMgr">
+      <button role="tab" id="tabPending" aria-selected="true" type="button">مستني (<span id="cntPending">0</span>)</button>
+      <button role="tab" id="tabClients" aria-selected="false" type="button">العملاء</button>
+      <button role="tab" id="tabAdd" aria-selected="false" type="button">إضافة</button>
+      <button role="tab" id="tabPrices" aria-selected="false" type="button">الأسعار</button>
+      <button role="tab" id="tabStaff" aria-selected="false" type="button">الموظفين</button>
+      <button role="tab" id="tabReports" aria-selected="false" type="button">التقارير</button>
+    </div>
+
+    <!-- تابات الموظف -->
+    <div class="tabs hidden" role="tablist" id="tabsEmp">
+      <button role="tab" id="tabEmpAdd" aria-selected="true" type="button">تسجيل عميل</button>
+      <button role="tab" id="tabEmpList" aria-selected="false" type="button">عملائي</button>
+    </div>
+
+    <!-- مستني التأكيد -->
+    <section class="card" id="panelPending">
+      <h2><span class="dot" style="background:#c2760c"></span> مستني التأكيد</h2>
+      <p class="hint">اختار الخدمات اللي اتعملت، حط سعر كل واحدة، والمجموع بيتحسب لوحده، وبعدين أكّد.</p>
+      <div id="pendingList"><div class="skeleton"></div><div class="skeleton"></div></div>
+    </section>
+
+    <!-- العملاء -->
+    <section class="card hidden" id="panelClients">
+      <h2><span class="dot"></span> حسابات العملاء</h2>
+      <p class="hint">ابحث بالاسم أو التليفون، وافتح الحساب تشوف كل معاملاته وفلوسه.</p>
+      <div class="search"><span class="search-ico" id="accSearchIco"></span><input id="accSearch" type="text" placeholder="اسم العميل أو التليفون…" autocomplete="off"></div>
+      <div id="accountsList"></div>
+      <div class="bar hidden" id="accMoreBar"><button class="btn secondary" id="accMoreBtn" type="button">شوف المزيد</button></div>
+    </section>
+
+    <!-- إضافة -->
+    <section class="card hidden" id="panelAdd">
+      <h2><span class="dot"></span> إضافة معاملة يدوي</h2>
+      <p class="hint">بتتضاف مؤكدة على طول. اختار الخدمات وحط سعر كل واحدة.</p>
+      <label class="field" for="addName">اسم العميل</label>
+      <input id="addName" type="text" placeholder="اسم العميل" maxlength="60">
+      <div class="spacer"></div>
+      <label class="field" for="addPhone">رقم التليفون</label>
+      <input id="addPhone" type="tel" inputmode="tel" placeholder="01xxxxxxxxx" maxlength="15">
+      <div class="spacer"></div>
+      <label class="field">الخدمات والأسعار</label>
+      <div id="addPicker"></div>
+      <div class="spacer"></div>
+      <button class="btn" id="addBtn" type="button">إضافة</button>
+    </section>
+
+    <!-- الأسعار -->
+    <section class="card hidden" id="panelPrices">
+      <h2><span class="dot"></span> أسعار الخدمات</h2>
+      <p class="hint">السعر الأساسي لكل خدمة — بيتحط أوتوماتيك وقت التأكيد وتقدر تغيّره للعميل الواحد.</p>
+      <div id="pricesList"></div>
+      <div class="bar"><button class="btn" id="savePricesBtn" type="button">حفظ الأسعار</button></div>
+
+      <div class="spacer"></div>
+      <h2 style="margin-top:20px"><span class="dot" style="background:#7c3aed"></span> باسورد دخول الإدارة</h2>
+      <p class="hint">باسورد المدير (من غير اسم مستخدم). ٨ حروف على الأقل.</p>
+      <input id="newLoginPass" type="password" autocomplete="new-password" placeholder="الباسورد الجديد">
+      <div class="spacer"></div>
+      <div class="bar">
+        <button class="btn secondary" id="toggleNewLoginPass" type="button">إظهار</button>
+        <button class="btn" id="saveLoginPass" type="button">حفظ باسورد الدخول</button>
+      </div>
+    </section>
+
+    <!-- الموظفين -->
+    <section class="card hidden" id="panelStaff">
+      <h2><span class="dot"></span> الموظفين</h2>
+      <p class="hint">كل موظف بحساب وباسورد. الموظف بيسجّل عملاء ويشوف قايمته، والتأكيد والأسعار للمدير بس.</p>
+      <div id="staffList"></div>
+      <div class="spacer"></div>
+      <h2 style="margin-top:20px"><span class="dot" style="background:#0f6b5c"></span> إضافة موظف</h2>
+      <label class="field" for="stUser">اسم المستخدم</label>
+      <input id="stUser" type="text" placeholder="مثال: ahmed" maxlength="30" autocomplete="off">
+      <div class="spacer"></div>
+      <label class="field" for="stName">اسم الموظف</label>
+      <input id="stName" type="text" placeholder="مثال: أحمد محمد" maxlength="60">
+      <div class="spacer"></div>
+      <label class="field" for="stPhone">تليفونه (اختياري)</label>
+      <input id="stPhone" type="tel" inputmode="tel" placeholder="01xxxxxxxxx" maxlength="15">
+      <div class="spacer"></div>
+      <label class="field" for="stPass">الباسورد</label>
+      <input id="stPass" type="text" placeholder="٦ حروف على الأقل" autocomplete="off">
+      <div class="spacer"></div>
+      <button class="btn" id="stAddBtn" type="button">إضافة الموظف</button>
+    </section>
+
+    <!-- التقارير -->
+    <section class="card hidden" id="panelReports">
+      <h2><span class="dot"></span> إكسل الأسبوع</h2>
+      <p class="hint">ملف جديد كل خميس ١٢ بالليل (فجر الجمعة)، فيه شغل الأسبوع اللي خلص.</p>
+      <div id="weeklyList"></div>
+      <div class="bar">
+        <button class="btn secondary" id="weeklyNowBtn" type="button">توليد ملف الأسبوع الحالي</button>
+      </div>
+
+      <div class="spacer"></div>
+      <h2 style="margin-top:22px"><span class="dot" style="background:#0f6b5c"></span> إكسل السداد</h2>
+      <p class="hint">تراكمي ومالوش نهاية: كل معاملة لكل عميل بالمبلغ اللي عليه واللي دفعه.</p>
+      <div class="bar">
+        <button class="btn" id="payExcelBtn" type="button">تحميل إكسل السداد</button>
+      </div>
+
+      <div class="spacer"></div>
+      <h2 style="margin-top:22px"><span class="dot" style="background:#7c3aed"></span> النسخ الاحتياطي</h2>
+      <p class="hint">نسخة تلقائية كل يوم، وتقدر تنزّل أي نسخة بضغطة.</p>
+      <div id="backupList"></div>
+      <div class="bar">
+        <button class="btn secondary" id="backupNowBtn" type="button">نسخة احتياطية دلوقتي</button>
+      </div>
+    </section>
+
+    <!-- الموظف: تسجيل عميل -->
+    <section class="card hidden" id="panelEmpAdd">
+      <h2><span class="dot"></span> تسجيل عميل</h2>
+      <p class="hint">اسم العميل ورقم تليفونه بس — المدير هو اللي بيحدد الخدمة والسعر ويأكد.</p>
+      <label class="field" for="empName">اسم العميل</label>
+      <input id="empName" type="text" placeholder="اسم العميل" maxlength="60" autocomplete="off">
+      <div class="spacer"></div>
+      <label class="field" for="empPhone">رقم التليفون</label>
+      <input id="empPhone" type="tel" inputmode="tel" placeholder="01xxxxxxxxx" maxlength="15">
+      <div class="spacer"></div>
+      <button class="btn" id="empAddBtn" type="button">تسجيل</button>
+    </section>
+
+    <!-- الموظف: عملائي -->
+    <section class="card hidden" id="panelEmpList">
+      <h2><span class="dot"></span> عملائي</h2>
+      <p class="hint">العملاء اللي سجلتهم انت.</p>
+      <div class="search"><span class="search-ico" id="empSearchIco"></span><input id="empSearch" type="text" placeholder="ابحث بالاسم أو التليفون…" autocomplete="off"></div>
+      <div id="empList"></div>
+      <div class="bar hidden" id="empMoreBar"><button class="btn secondary" id="empMoreBtn" type="button">شوف المزيد</button></div>
+    </section>
+
+    <div class="bar">
+      <button class="btn secondary" id="refreshBtn" type="button">تحديث البيانات</button>
+    </div>
+    <p class="foot">مكتب المرور · لوحة الإدارة · 2026</p>
+  </main>
+</div>
+
+<!-- شيت حساب العميل -->
+<div class="sheet-bg" id="accBg" hidden>
+  <div class="sheet wide" role="dialog" aria-modal="true">
+    <div class="sheet-grip"></div>
+    <div class="sheet-head">
+      <span class="avatar lg" id="accAv"></span>
+      <span class="sheet-titles">
+        <span class="sheet-name" id="accName"></span>
+        <span class="sheet-sub" id="accSub"></span>
+      </span>
+      <button class="xbtn" id="accClose" type="button" aria-label="قفل"></button>
+    </div>
+    <div id="accBody"></div>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="config.js?v=202612111"></script>
+<script src="icons.js?v=202612111"></script>
+<script src="common.js?v=202612111"></script>
+<script src="xlsx.js?v=202612111"></script>
+<script src="admin.js?v=202612111"></script>
+</body>
+</html>

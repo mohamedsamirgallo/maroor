@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f6b5c">
+<title>مكتب المرور — تسجيل الخدمات</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='6' fill='%230f6b5c'/%3E%3Cpath d='M8 5 5.5 19M16 5l2.5 14M12 6v3M12 12v2.5M12 18v1' stroke='white' stroke-width='1.6' stroke-linecap='round' fill='none'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css?v=202612111">
+</head>
+<body>
+
+<header class="top">
+  <div class="top-inner">
+    <div class="logo" id="logo"></div>
+    <div>
+      <h1 id="officeName">مكتب المرور</h1>
+      <p id="tagline">تسجيل الخدمات</p>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <!-- تسجيل عميل: اسم وتليفون بس -->
+  <section class="card">
+    <h2><span class="dot"></span> تسجيل عميل جديد</h2>
+    <p class="hint">اسم العميل ورقم تليفونه بس. بعد موافقة الإدارة هيظهر في القايمة تحت.</p>
+
+    <label class="field" for="clientName">اسم العميل</label>
+    <input id="clientName" type="text" inputmode="text" autocomplete="name"
+           placeholder="مثال: محمد أحمد علي" maxlength="60" enterkeyhint="next">
+
+    <div class="spacer"></div>
+    <label class="field" for="clientPhone">رقم التليفون</label>
+    <input id="clientPhone" type="tel" inputmode="tel" autocomplete="tel"
+           placeholder="01xxxxxxxxx" maxlength="15" enterkeyhint="done">
+
+    <div class="spacer"></div>
+    <button class="btn" id="submitBtn" type="button">
+      <span id="submitLabel">تسجيل</span>
+    </button>
+  </section>
+
+  <!-- العملاء المؤكدون -->
+  <section class="card">
+    <h2><span class="dot"></span> العملاء <span class="count" id="listCount"></span></h2>
+    <p class="hint">دوس على اسم العميل عشان تسجّل له الخدمات اللي اتعملت.</p>
+
+    <div class="search">
+      <span class="search-ico" id="searchIco"></span>
+      <input id="searchInput" type="text" inputmode="search" autocomplete="off"
+             placeholder="ابحث باسم العميل…" enterkeyhint="search">
+      <button class="search-x hidden" id="searchClear" type="button" aria-label="مسح البحث"></button>
+    </div>
+
+    <div id="clients"><div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div></div>
+    <div class="bar hidden" id="moreBar">
+      <button class="btn secondary" id="moreBtn" type="button">شوف المزيد</button>
+    </div>
+  </section>
+
+  <p class="foot">مكتب المرور · <span id="year"></span></p>
+</main>
+
+<!-- شيت الخدمات -->
+<div class="sheet-bg" id="svcBg" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="svcName">
+    <div class="sheet-grip"></div>
+    <div class="sheet-head">
+      <span class="avatar lg" id="svcAv"></span>
+      <span class="sheet-titles">
+        <span class="sheet-name" id="svcName">—</span>
+        <span class="sheet-sub" id="svcSub"></span>
+      </span>
+      <button class="xbtn" id="svcClose" type="button" aria-label="قفل"></button>
+    </div>
+
+    <p class="hint" style="margin:2px 0 10px">اكتب عدد كل خدمة في الخانة. اللي مش اتعمل سيبه فاضي.</p>
+
+    <div id="svcList"></div>
+
+    <div class="svc-sum">
+      <span>إجمالي الخدمات</span>
+      <b id="svcCount">0</b>
+    </div>
+
+    <div class="spacer"></div>
+    <button class="btn" id="svcSave" type="button">
+      <span id="svcSaveLabel">حفظ</span>
+    </button>
+    <p class="hint" style="text-align:center;margin-top:8px">بيتحفظ باسم اللي مسجّل الخدمة والوقت.</p>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="config.js?v=202612111"></script>
+<script src="icons.js?v=202612111"></script>
+<script src="common.js?v=202612111"></script>
+<script src="app.js?v=202612111"></script>
+</body>
+</html>

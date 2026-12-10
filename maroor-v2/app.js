@@ -1,0 +1,209 @@
+/* ===== v2: تسجيل عميل (اسم + تليفون) + تسجيل خدمات بالعدد ===== */
+(function () {
+  var M = window.Maroor, CFG = M.cfg;
+  var PAGE = 20;
+  var offset = 0, q = "", loading = false, busy = false;
+
+  var $name = document.getElementById("clientName");
+  var $phone = document.getElementById("clientPhone");
+  var $btn = document.getElementById("submitBtn");
+  var $label = document.getElementById("submitLabel");
+  var $clients = document.getElementById("clients");
+  var $count = document.getElementById("listCount");
+  var $search = document.getElementById("searchInput");
+  var $clear = document.getElementById("searchClear");
+  var $moreBar = document.getElementById("moreBar");
+  var $more = document.getElementById("moreBtn");
+
+  var $svcBg = document.getElementById("svcBg");
+  var $svcList = document.getElementById("svcList");
+  var $svcName = document.getElementById("svcName");
+  var $svcSub = document.getElementById("svcSub");
+  var $svcAv = document.getElementById("svcAv");
+  var $svcCount = document.getElementById("svcCount");
+  var $svcSave = document.getElementById("svcSave");
+  var $svcSaveLabel = document.getElementById("svcSaveLabel");
+  var current = null;
+
+  document.getElementById("officeName").textContent = CFG.officeName;
+  document.getElementById("tagline").textContent = "تسجيل الخدمات";
+  document.getElementById("logo").innerHTML = window.MAROOR_ICONS.road;
+  document.getElementById("year").textContent = new Date().getFullYear();
+  document.getElementById("searchIco").innerHTML = window.MAROOR_ICONS.search;
+  $clear.innerHTML = window.MAROOR_ICONS.close;
+  document.getElementById("svcClose").innerHTML = window.MAROOR_ICONS.close;
+
+  function esc(s) {
+    return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    });
+  }
+  function cleanPhone(v) {
+    return String(v || "").replace(/[^0-9+]/g, "").replace(/^\+/, "");
+  }
+
+  /* ---------- تسجيل عميل ---------- */
+  $btn.addEventListener("click", function () {
+    if (busy) return;
+    var name = ($name.value || "").trim().replace(/\s+/g, " ");
+    var phone = cleanPhone($phone.value);
+    if (name.length < 2) { M.toast("اكتب اسم العميل الأول", "err"); $name.focus(); return; }
+    if (phone.length < 7) { M.toast("اكتب رقم تليفون صح", "err"); $phone.focus(); return; }
+
+    busy = true; $btn.disabled = true; $label.textContent = "بيتسجل…";
+    M.api("/rest/v1/rpc/maroor_visit_request", { method: "POST", body: { p_name: name, p_phone: phone } })
+      .then(function () {
+        M.toast("تم تسجيل " + name + " — مستني موافقة الإدارة", "ok");
+        $name.value = ""; $phone.value = "";
+        load(true);
+        $name.focus();
+      })
+      .catch(function (e) { M.toast("ماحصلش التسجيل: " + e.message, "err"); })
+      .then(function () { busy = false; $btn.disabled = false; $label.textContent = "تسجيل"; });
+  });
+
+  [$name, $phone].forEach(function (inp) {
+    inp.addEventListener("keydown", function (e) {
+      if (e.key === "Enter") { e.preventDefault(); if (inp === $name) $phone.focus(); else $btn.click(); }
+    });
+  });
+
+  /* ---------- قايمة العملاء ---------- */
+  function rowHtml(r) {
+    var n = String(r.services || "").split(",").filter(Boolean).length;
+    return '<button type="button" class="client tap" data-id="' + esc(r.id) + '" data-name="' + esc(r.name) + '">' +
+        '<span class="avatar">' + esc(M.initials(r.name)) + "</span>" +
+        '<span class="info">' +
+          '<span class="nm">' + esc(r.name) + "</span>" +
+          '<span class="meta"><span>' + (n ? n + " خدمة" : "لسه مفيش خدمات") + "</span>" +
+          "<span>" + esc(M.fmtDate(r.created_at)) + "</span></span>" +
+        "</span>" +
+        '<span class="chev">' + window.MAROOR_ICONS.chev + "</span>" +
+      "</button>";
+  }
+
+  function load(reset) {
+    if (loading) return Promise.resolve();
+    loading = true;
+    if (reset) {
+      offset = 0;
+      $clients.innerHTML = '<div class="skeleton"></div><div class="skeleton"></div>';
+      $moreBar.classList.add("hidden");
+    }
+    var url = "/rest/v1/maroor_public_list?select=id,name,services,created_at&order=created_at.desc&limit=" + PAGE + "&offset=" + offset;
+    if (q) url += "&name=ilike.*" + encodeURIComponent(q) + "*";
+    return M.api(url).then(function (rows) {
+      rows = rows || [];
+      if (reset) $clients.innerHTML = "";
+      rows.forEach(function (r) { $clients.insertAdjacentHTML("beforeend", rowHtml(r)); });
+      offset += rows.length;
+      if (reset && !rows.length) {
+        $clients.innerHTML = q
+          ? '<p class="empty">مفيش عميل بالاسم دا.</p>'
+          : '<p class="empty">لسه مفيش عملاء متأكدين.</p>';
+      }
+      $moreBar.classList.toggle("hidden", rows.length < PAGE);
+      if (reset) $count.textContent = rows.length ? (offset + (rows.length < PAGE ? "" : "+")) + " عميل" : "";
+    }).catch(function () {
+      $clients.innerHTML = '<p class="empty">مش قادر أجيب القايمة دلوقتي. جرّب تحديث الصفحة.</p>';
+    }).then(function () { loading = false; });
+  }
+
+  $more.addEventListener("click", function () { load(false); });
+
+  var t = null;
+  $search.addEventListener("input", function () {
+    $clear.classList.toggle("hidden", !$search.value);
+    clearTimeout(t);
+    t = setTimeout(function () { q = ($search.value || "").trim(); load(true); }, 300);
+  });
+  $clear.addEventListener("click", function () {
+    $search.value = ""; q = ""; $clear.classList.add("hidden"); load(true);
+  });
+
+  /* ---------- شيت الخدمات ---------- */
+  function svcRows() {
+    return CFG.services.map(function (s) {
+      return '<label class="svc-row" for="q_' + s.id + '">' +
+          '<span class="svc-ico">' + (window.MAROOR_ICONS[s.icon] || "") + "</span>" +
+          '<span class="svc-lbl">' + esc(s.label) + "</span>" +
+          '<input class="svc-qty" id="q_' + s.id + '" data-svc="' + s.id + '" type="number" inputmode="numeric" ' +
+                 'min="0" max="999" step="1" placeholder="0" autocomplete="off">' +
+        "</label>";
+    }).join("");
+  }
+
+  function recount() {
+    var n = 0;
+    [].forEach.call($svcList.querySelectorAll(".svc-qty"), function (i) {
+      n += Math.max(0, parseInt(i.value, 10) || 0);
+    });
+    $svcCount.textContent = n;
+    return n;
+  }
+
+  function openSheet(id, name) {
+    current = { id: id, name: name };
+    $svcName.textContent = name;
+    $svcSub.textContent = "سجّل الخدمات اللي اتعملت";
+    $svcAv.textContent = M.initials(name);
+    $svcList.innerHTML = svcRows();
+    recount();
+    $svcBg.hidden = false;
+    document.body.style.overflow = "hidden";
+  }
+
+  function closeSheet() {
+    $svcBg.hidden = true;
+    document.body.style.overflow = "";
+    current = null;
+  }
+
+  $clients.addEventListener("click", function (e) {
+    var b = e.target.closest(".client.tap");
+    if (!b) return;
+    openSheet(b.dataset.id, b.dataset.name);
+  });
+
+  $svcList.addEventListener("input", function (e) {
+    if (e.target.classList.contains("svc-qty")) {
+      var v = String(e.target.value || "").replace(/[^0-9]/g, "");
+      if (v !== e.target.value) e.target.value = v;
+      if (v.length > 3) e.target.value = v.slice(0, 3);
+      recount();
+    }
+  });
+
+  $svcClose.addEventListener("click", closeSheet);
+  $svcBg.addEventListener("click", function (e) { if (e.target === $svcBg) closeSheet(); });
+
+  $svcSave.addEventListener("click", function () {
+    if (!current) return;
+    var items = [];
+    [].forEach.call($svcList.querySelectorAll(".svc-qty"), function (i) {
+      var qty = parseInt(i.value, 10) || 0;
+      if (qty > 0) items.push({ service: i.dataset.svc, qty: qty });
+    });
+    if (!items.length) { M.toast("اكتب عدد خدمة واحدة على الأقل", "err"); return; }
+
+    $svcSave.disabled = true; $svcSaveLabel.textContent = "بيتحفظ…";
+    M.api("/rest/v1/rpc/maroor_staff_add_visit", {
+      method: "POST",
+      body: { p_client_id: current.id, p_items: items }
+    }).then(function () {
+      M.toast("تم حفظ خدمات " + current.name, "ok");
+      closeSheet();
+      load(true);
+    }).catch(function (e) {
+      var msg = e.message || "";
+      if (e.status === 404 || /not find|does not exist|schema cache/i.test(msg)) {
+        M.toast("الحفظ لسه بيتفعّل — جرّب تاني بعد شوية", "err");
+      } else {
+        M.toast("ماحصلش الحفظ: " + msg, "err");
+      }
+    }).then(function () { $svcSave.disabled = false; $svcSaveLabel.textContent = "حفظ"; });
+  });
+
+  load(true);
+  setInterval(function () { if (!document.hidden && !q && !current) load(true); }, 60000);
+})();
