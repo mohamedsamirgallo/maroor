@@ -23,6 +23,7 @@
   var $svcCount = document.getElementById("svcCount");
   var $svcSave = document.getElementById("svcSave");
   var $svcSaveLabel = document.getElementById("svcSaveLabel");
+  var $svcClose = document.getElementById("svcClose");
   var current = null;
 
   document.getElementById("officeName").textContent = CFG.officeName;
@@ -31,7 +32,7 @@
   document.getElementById("year").textContent = new Date().getFullYear();
   document.getElementById("searchIco").innerHTML = window.MAROOR_ICONS.search;
   $clear.innerHTML = window.MAROOR_ICONS.close;
-  document.getElementById("svcClose").innerHTML = window.MAROOR_ICONS.close;
+  $svcClose.innerHTML = window.MAROOR_ICONS.close;
 
   function esc(s) {
     return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
