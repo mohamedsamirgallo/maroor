@@ -70,7 +70,7 @@
 
   /* ---------- قايمة العملاء ---------- */
   function rowHtml(r) {
-    var n = String(r.services || "").split(",").filter(Boolean).length;
+    var n = Number(r.items || 0);
     return '<button type="button" class="client tap" data-id="' + esc(r.id) + '" data-name="' + esc(r.name) + '">' +
         '<span class="avatar">' + esc(M.initials(r.name)) + "</span>" +
         '<span class="info">' +
@@ -90,7 +90,7 @@
       $clients.innerHTML = '<div class="skeleton"></div><div class="skeleton"></div>';
       $moreBar.classList.add("hidden");
     }
-    var url = "/rest/v1/maroor_public_list?select=id,name,services,created_at&order=created_at.desc&limit=" + PAGE + "&offset=" + offset;
+    var url = "/rest/v1/maroor_v2_clients?select=id,name,phone,items,created_at&order=created_at.desc&limit=" + PAGE + "&offset=" + offset;
     if (q) url += "&name=ilike.*" + encodeURIComponent(q) + "*";
     return M.api(url).then(function (rows) {
       rows = rows || [];
@@ -195,7 +195,7 @@
     $svcSave.disabled = true; $svcSaveLabel.textContent = "بيتحفظ…";
     M.api("/rest/v1/rpc/maroor_staff_add_visit", {
       method: "POST",
-      body: { p_client_id: current.id, p_items: items }
+      body: { p_client: current.id, p_items: items }
     }).then(function () {
       M.toast("تم حفظ خدمات " + current.name, "ok");
       closeSheet();
