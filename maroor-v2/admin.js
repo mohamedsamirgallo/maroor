@@ -601,7 +601,9 @@
       if (!items.length) return;
       var by = {};
       items.forEach(function (i) { by[i.service] = (by[i.service] || 0) + 1; });
-      var parts = Object.keys(by).map(function (k) { return svcLabel(k) + (by[k] > 1 ? " ×" + by[k] : ""); });
+      var order = CFG.services.map(function (x) { return x.id; });
+      var parts = Object.keys(by).sort(function (a, b) { return order.indexOf(a) - order.indexOf(b); })
+        .map(function (k) { return svcLabel(k) + (by[k] > 1 ? " ×" + by[k] : ""); });
       rows.push({ ts: v.created_at, label: parts.join(" + "), note: "",
         owed: Number(v.total || 0) + Number(v.extra || 0) - Number(v.disc || 0), paid: 0, vid: v.id });
     });
@@ -610,7 +612,11 @@
       else if (p.kind === "charge") rows.push({ ts: p.created_at, label: "زيادة", note: p.note || "", owed: Number(p.amount), paid: 0, pid: p.id });
       else rows.push({ ts: p.created_at, label: "خصم", note: p.note || "", owed: 0, paid: Number(p.amount), pid: p.id });
     });
-    rows.sort(function (a, b) { return new Date(a.ts) - new Date(b.ts); });
+    rows.sort(function (a, b) {
+      if (a.old && !b.old) return -1;
+      if (b.old && !a.old) return 1;
+      return new Date(a.ts) - new Date(b.ts);
+    });
     return rows;
   }
 
