@@ -1,0 +1,32 @@
+name: supabase-keepalive
+on:
+  schedule:
+    - cron: "17 3 * * *"
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  keepalive:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: ping supabase
+        run: |
+          K="sb_publishable_CBZB8GeEny_fHUPHmk2Blw_sN6UmS3U"
+          U="https://hrmdlhxdswdoyovbocsq.supabase.co"
+          c1=$(curl -s -o /dev/null -w '%{http_code}' --max-time 20 -H "apikey: $K" -H "Authorization: Bearer $K" "$U/rest/v1/maroor_public?select=*&limit=1")
+          c2=$(curl -s -o /dev/null -w '%{http_code}' --max-time 20 -H "apikey: $K" "$U/rest/v1/")
+          c3=$(curl -s -o /dev/null -w '%{http_code}' --max-time 20 "$U/auth/v1/health")
+          echo "maroor_public=$c1 rest_root=$c2 auth_health=$c3"
+          ok=0
+          for c in "$c1" "$c2" "$c3"; do if [ "${c:0:1}" = "2" ]; then ok=1; fi; done
+          if [ "$ok" = "0" ]; then echo "::error::Supabase did not answer ($c1/$c2/$c3). Project may be paused."; exit 1; fi
+      - name: heartbeat commit
+        run: |
+          mkdir -p .github
+          date -u +"keepalive %Y-%m-%dT%H:%M:%SZ" > .github/keepalive.txt
+          git config user.name maroor-keepalive
+          git config user.email keepalive@users.noreply.github.com
+          git add .github/keepalive.txt
+          git commit -m "keep-alive $(date -u +%F)" || echo "no change"
+          git push
