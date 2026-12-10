@@ -1,0 +1,45 @@
+name: maroor-backup
+on:
+  schedule:
+    - cron: "23 1,13 * * *"
+  workflow_dispatch:
+    inputs:
+      force:
+        description: "Take a backup now even if one was taken in the last 20 hours"
+        type: boolean
+        default: false
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    steps:
+      - name: trigger daily backup
+        run: |
+          K="sb_publishable_CBZB8GeEny_fHUPHmk2Blw_sN6UmS3U"
+          U="https://hrmdlhxdswdoyovbocsq.supabase.co"
+          out=$(curl -s -w '\n%{http_code}' --max-time 30 -X POST \
+            -H "apikey: $K" -H "Authorization: Bearer $K" \
+            -H "Content-Type: application/json" -d '{}' \
+            "$U/rest/v1/rpc/maroor_backup_if_due")
+          code=$(printf '%s\n' "$out" | tail -n1)
+          body=$(printf '%s\n' "$out" | sed '$d')
+          echo "backup_if_due -> HTTP $code ; body: ${body:-null}"
+          if [ "$code" != "200" ]; then
+            echo "::error::Supabase backup call failed with HTTP $code"
+            exit 1
+          fi
+      - name: force backup now
+        if: ${{ github.event.inputs.force == 'true' }}
+        run: |
+          K="sb_publishable_CBZB8GeEny_fHUPHmk2Blw_sN6UmS3U"
+          U="https://hrmdlhxdswdoyovbocsq.supabase.co"
+          out=$(curl -s -w '\n%{http_code}' --max-time 60 -X POST \
+            -H "apikey: $K" -H "Authorization: Bearer $K" \
+            -H "Content-Type: application/json" -d '{"p_kind":"auto"}' \
+            "$U/rest/v1/rpc/maroor_backup_now")
+          code=$(printf '%s\n' "$out" | tail -n1)
+          body=$(printf '%s\n' "$out" | sed '$d')
+          echo "backup_now -> HTTP $code ; new backup id: ${body:-none}"
+          if [ "$code" != "200" ]; then
+            echo "::error::Supabase forced backup failed with HTTP $code"
+            exit 1
+          fi
