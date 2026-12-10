@@ -9,7 +9,7 @@ jobs:
   keepalive:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - name: ping supabase
         run: |
           K="sb_publishable_CBZB8GeEny_fHUPHmk2Blw_sN6UmS3U"
