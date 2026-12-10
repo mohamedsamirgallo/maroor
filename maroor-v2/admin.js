@@ -654,7 +654,7 @@
     h += '<table class="stmt"><thead><tr><th>م</th><th>التاريخ</th><th>تفاصيل</th><th>عليه (مدين)</th><th>له (دائن)</th><th>الرصيد</th></tr></thead><tbody>';
     rows.forEach(function (r, i) {
       run += r.owed - r.paid;
-      h += '<tr><td>' + (i + 1) + '</td><td class="dt">' + esc(dt2(r.ts)) + '</td>' +
+      h += '<tr><td>' + (i + 1) + '</td><td class="dt" dir="ltr">' + esc(dt2(r.ts)) + '</td>' +
         '<td class="d">' + esc(r.label) + (r.note ? '<span class="nt"> · ' + esc(r.note) + '</span>' : '') + '</td>' +
         '<td>' + (r.owed ? n2(r.owed) : ".00") + '</td><td>' + (r.paid ? n2(r.paid) : ".00") + '</td>' +
         '<td class="' + (run > 0 ? "due" : "ok") + '">' + n2(run) + '</td></tr>';
