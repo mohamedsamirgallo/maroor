@@ -15,15 +15,14 @@
   var $moreBar = document.getElementById("moreBar");
   var $more = document.getElementById("moreBtn");
 
-  var $svcBg = document.getElementById("svcBg");
+  var $svcPage = document.getElementById("svcPage");
   var $svcList = document.getElementById("svcList");
   var $svcName = document.getElementById("svcName");
   var $svcSub = document.getElementById("svcSub");
-  var $svcAv = document.getElementById("svcAv");
   var $svcCount = document.getElementById("svcCount");
   var $svcSave = document.getElementById("svcSave");
   var $svcSaveLabel = document.getElementById("svcSaveLabel");
-  var $svcClose = document.getElementById("svcClose");
+  var $svcBack = document.getElementById("svcBack");
   var current = null;
 
   document.getElementById("officeName").textContent = CFG.officeName;
@@ -32,7 +31,7 @@
   document.getElementById("year").textContent = new Date().getFullYear();
   document.getElementById("searchIco").innerHTML = window.MAROOR_ICONS.search;
   $clear.innerHTML = window.MAROOR_ICONS.close;
-  $svcClose.innerHTML = window.MAROOR_ICONS.close;
+  $svcBack.innerHTML = window.MAROOR_ICONS.back;
 
   function esc(s) {
     return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
@@ -147,17 +146,23 @@
     current = { id: id, name: name };
     $svcName.textContent = name;
     $svcSub.textContent = "سجّل الخدمات اللي اتعملت";
-    $svcAv.textContent = M.initials(name);
     $svcList.innerHTML = svcRows();
     recount();
-    $svcBg.hidden = false;
+    $svcPage.hidden = false;
+    window.scrollTo(0, 0);
     document.body.style.overflow = "hidden";
+    try { history.pushState({ svc: 1 }, ""); } catch (e) {}
   }
 
   function closeSheet() {
-    $svcBg.hidden = true;
+    $svcPage.hidden = true;
     document.body.style.overflow = "";
     current = null;
+  }
+
+  function goBack() {
+    if (history.state && history.state.svc) history.back();
+    else closeSheet();
   }
 
   $clients.addEventListener("click", function (e) {
@@ -175,8 +180,8 @@
     }
   });
 
-  $svcClose.addEventListener("click", closeSheet);
-  $svcBg.addEventListener("click", function (e) { if (e.target === $svcBg) closeSheet(); });
+  $svcBack.addEventListener("click", goBack);
+  window.addEventListener("popstate", function () { if (current) closeSheet(); });
 
   $svcSave.addEventListener("click", function () {
     if (!current) return;

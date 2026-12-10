@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=202612112">
+<link rel="stylesheet" href="styles.css?v=202612113">
 </head>
 <body>
 
@@ -67,40 +67,40 @@
 </main>
 
 <!-- شيت الخدمات -->
-<div class="sheet-bg" id="svcBg" hidden>
-  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="svcName">
-    <div class="sheet-grip"></div>
-    <div class="sheet-head">
-      <span class="avatar lg" id="svcAv"></span>
-      <span class="sheet-titles">
-        <span class="sheet-name" id="svcName">—</span>
-        <span class="sheet-sub" id="svcSub"></span>
-      </span>
-      <button class="xbtn" id="svcClose" type="button" aria-label="قفل"></button>
+<section class="page" id="svcPage" hidden aria-labelledby="svcName">
+  <header class="top">
+    <div class="top-inner">
+      <button class="backbtn" id="svcBack" type="button" aria-label="رجوع"></button>
+      <div>
+        <h1 id="svcName">—</h1>
+        <p id="svcSub">سجّل الخدمات اللي اتعملت</p>
+      </div>
     </div>
+  </header>
 
-    <p class="hint" style="margin:2px 0 10px">اكتب عدد كل خدمة في الخانة. اللي مش اتعمل سيبه فاضي.</p>
-
-    <div id="svcList"></div>
+  <main class="wrap">
+    <section class="card">
+      <p class="hint" style="margin:0 0 6px">اكتب عدد كل خدمة في الخانة. اللي مش اتعمل سيبه فاضي.</p>
+      <div id="svcList"></div>
+    </section>
 
     <div class="svc-sum">
       <span>إجمالي الخدمات</span>
       <b id="svcCount">0</b>
     </div>
 
-    <div class="spacer"></div>
     <button class="btn" id="svcSave" type="button">
       <span id="svcSaveLabel">حفظ</span>
     </button>
     <p class="hint" style="text-align:center;margin-top:8px">بيتحفظ باسم اللي مسجّل الخدمة والوقت.</p>
-  </div>
-</div>
+  </main>
+</section>
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-<script src="config.js?v=202612112"></script>
-<script src="icons.js?v=202612112"></script>
-<script src="common.js?v=202612112"></script>
-<script src="app.js?v=202612112"></script>
+<script src="config.js?v=202612113"></script>
+<script src="icons.js?v=202612113"></script>
+<script src="common.js?v=202612113"></script>
+<script src="app.js?v=202612113"></script>
 </body>
 </html>

@@ -490,3 +490,17 @@ body.locked{overflow:hidden}
   font-weight:700;font-size:14px;color:var(--green-dark);
 }
 .svc-sum b{font-size:19px}
+
+/* ===== v2: صفحة الخدمات كاملة ===== */
+.page{position:fixed;inset:0;z-index:60;background:var(--bg);overflow-y:auto;-webkit-overflow-scrolling:touch}
+.page[hidden]{display:none}
+.page .top{position:sticky;top:0;z-index:2}
+.backbtn{
+  width:40px;height:40px;flex:none;border-radius:12px;border:none;
+  background:rgba(255,255,255,.16);display:grid;place-items:center;padding:0;
+}
+.backbtn svg{width:20px;height:20px;stroke:#fff;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.backbtn:active{transform:scale(.96)}
+.page .wrap{padding-bottom:28px}
+.page .svc-sum{margin-top:12px}
+.page .btn{margin-top:10px}
