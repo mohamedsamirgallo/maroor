@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=202612112">
+<link rel="stylesheet" href="styles.css?v=202612115">
 </head>
 <body>
 
@@ -56,6 +56,7 @@
     <div class="tabs" role="tablist" id="tabsMgr">
       <button role="tab" id="tabPending" aria-selected="true" type="button">مستني (<span id="cntPending">0</span>)</button>
       <button role="tab" id="tabClients" aria-selected="false" type="button">العملاء</button>
+      <button role="tab" id="tabLegacy" aria-selected="false" type="button">الحساب القديم</button>
       <button role="tab" id="tabAdd" aria-selected="false" type="button">إضافة</button>
       <button role="tab" id="tabPrices" aria-selected="false" type="button">الأسعار</button>
       <button role="tab" id="tabStaff" aria-selected="false" type="button">الموظفين</button>
@@ -71,7 +72,7 @@
     <!-- مستني التأكيد -->
     <section class="card" id="panelPending">
       <h2><span class="dot" style="background:#c2760c"></span> مستني التأكيد</h2>
-      <p class="hint">اختار الخدمات اللي اتعملت، حط سعر كل واحدة، والمجموع بيتحسب لوحده، وبعدين أكّد.</p>
+      <p class="hint">دوس «موافقة» واسم العميل يظهر على طول في قايمة الموظف. الخدمات بتتسجل بعد كده من صفحة الموظف بالأعداد.</p>
       <div id="pendingList"><div class="skeleton"></div><div class="skeleton"></div></div>
     </section>
 
@@ -82,6 +83,24 @@
       <div class="search"><span class="search-ico" id="accSearchIco"></span><input id="accSearch" type="text" placeholder="اسم العميل أو التليفون…" autocomplete="off"></div>
       <div id="accountsList"></div>
       <div class="bar hidden" id="accMoreBar"><button class="btn secondary" id="accMoreBtn" type="button">شوف المزيد</button></div>
+    </section>
+
+    <!-- الحساب القديم -->
+    <section class="card hidden" id="panelLegacy">
+      <h2><span class="dot" style="background:#7c3aed"></span> الحساب القديم</h2>
+      <p class="hint">المبلغ اللي على العميل قبل الأبلكيشن. بيتسجل مرة واحدة كأول سطر «قديم» في كشف حسابه، وبعد كده بيمشي مع الرصيد.</p>
+      <div class="search"><span class="search-ico" id="lgSearchIco"></span><input id="lgSearch" type="text" placeholder="ابحث باسم العميل أو التليفون…" autocomplete="off"></div>
+      <div id="lgList"></div>
+      <div id="lgForm" class="hidden">
+        <div class="lgcard">
+          <div class="lg-h"><span class="dot" style="background:#7c3aed"></span> <span id="lgWho">—</span></div>
+          <div class="lg-form">
+            <input id="lgAmt" type="number" inputmode="decimal" min="0" step="1" placeholder="المبلغ">
+            <input id="lgNote" type="text" placeholder="ملاحظة (اختياري)">
+            <button class="btn small" id="lgSave" type="button">حفظ الحساب القديم</button>
+          </div>
+        </div>
+      </div>
     </section>
 
     <!-- إضافة -->
@@ -142,7 +161,17 @@
 
     <!-- التقارير -->
     <section class="card hidden" id="panelReports">
-      <h2><span class="dot"></span> إكسل الأسبوع</h2>
+      <h2><span class="dot"></span> سجل الحساب</h2>
+      <p class="hint">ملف واحد بيكمل على الطول: كل العمليات، وكل الدفعات، وحساب كل عميل. مش بيتصفّر.</p>
+      <div class="bar"><button class="btn" id="ledgerBtn" type="button">تحميل سجل الحساب</button></div>
+
+      <div class="spacer"></div>
+      <h2 style="margin-top:22px"><span class="dot" style="background:#0f6b5c"></span> ملخص العملاء</h2>
+      <p class="hint">كل عميل في سطر: عدد معاملاته، كل خدمة وعددها، إجمالي اللي عليه، دفعاته، والصافي — وفي الآخر إجمالي الكل. بيتولّد تلقائي كل خميس ١٢ بالليل.</p>
+      <div class="bar"><button class="btn secondary" id="summaryBtn" type="button">تحميل ملخص العملاء دلوقتي</button></div>
+
+      <div class="spacer"></div>
+      <h2 style="margin-top:22px"><span class="dot" style="background:#c2760c"></span> إكسل الأسبوع</h2>
       <p class="hint">ملف جديد كل خميس ١٢ بالليل (فجر الجمعة)، فيه شغل الأسبوع اللي خلص.</p>
       <div id="weeklyList"></div>
       <div class="bar">
@@ -212,10 +241,10 @@
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-<script src="config.js?v=202612112"></script>
-<script src="icons.js?v=202612112"></script>
-<script src="common.js?v=202612112"></script>
-<script src="xlsx.js?v=202612112"></script>
-<script src="admin.js?v=202612112"></script>
+<script src="config.js?v=202612115"></script>
+<script src="icons.js?v=202612115"></script>
+<script src="common.js?v=202612115"></script>
+<script src="xlsx.js?v=202612115"></script>
+<script src="admin.js?v=202612115"></script>
 </body>
 </html>

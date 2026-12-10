@@ -149,6 +149,7 @@
   /* ---------- تابات ---------- */
   var TABS = {
     pending: ["tabPending", "panelPending"], clients: ["tabClients", "panelClients"],
+    legacy: ["tabLegacy", "panelLegacy"],
     add: ["tabAdd", "panelAdd"], prices: ["tabPrices", "panelPrices"],
     staff: ["tabStaff", "panelStaff"], reports: ["tabReports", "panelReports"],
     empAdd: ["tabEmpAdd", "panelEmpAdd"], empList: ["tabEmpList", "panelEmpList"]
@@ -164,6 +165,7 @@
     if (t === "prices") renderPrices();
     if (t === "staff") loadStaff();
     if (t === "reports") loadReports();
+    if (t === "legacy") loadLegacyList(true);
     if (t === "add") { addPicker.set({}); }
     if (t === "empList") loadEmp(true);
   }
@@ -272,7 +274,7 @@
   /* ---------- مستني التأكيد ---------- */
   function renderPending() {
     var box = $("pendingList");
-    if (!pendingRows.length) { box.innerHTML = '<p class="empty">مفيش حد مستني التأكيد.</p>'; return; }
+    if (!pendingRows.length) { box.innerHTML = '<p class="empty">مفيش حد مستني الموافقة.</p>'; return; }
     box.innerHTML = "";
     pendingRows.forEach(function (v) {
       var el = document.createElement("div");
@@ -282,15 +284,13 @@
         '<div class="head"><div style="flex:1"><div class="nm">' + esc(v.name) + '</div>' +
           '<div class="when">' + esc(M.fmtDate(v.created_at)) + " · " + esc(M.fmtTime(v.created_at)) + "</div>" +
           (v.phone ? '<div class="ph">' + esc(v.phone) + "</div>" : "") +
-          '<div class="who">سجّلها: ' + esc(v.created_by_name || "—") + (v.created_by_phone ? " · " + esc(v.created_by_phone) : "") + "</div>" +
+          '<div class="who">سجّلها: ' + esc(v.created_by_name || "—") + "</div>" +
         "</div></div>" +
-        '<div class="picker-slot"></div>' +
         '<div class="actions">' +
-          '<button class="btn small confirm-btn" type="button">تأكيد</button>' +
+          '<button class="btn small confirm-btn" type="button">موافقة</button>' +
           '<button class="btn small danger del-btn" type="button">مسح</button>' +
         "</div>";
       box.appendChild(el);
-      el._picker = Picker(el.querySelector(".picker-slot"), { value: (v.items || []) });
     });
   }
 
@@ -300,11 +300,9 @@
     var id = card.dataset.id;
 
     if (e.target.classList.contains("confirm-btn")) {
-      var items = card._picker.value();
-      if (!items.length) { M.toast("اختار الخدمة اللي اتعملت الأول", "err"); return; }
       e.target.disabled = true;
-      api("/rest/v1/rpc/maroor_admin_confirm", { method: "POST", body: { p_visit_id: id, p_items: items } })
-        .then(function () { M.toast("تم التأكيد وظهوره في القايمة", "ok"); return loadAll(); })
+      api("/rest/v1/rpc/maroor_admin_approve", { method: "POST", body: { p_visit_id: id } })
+        .then(function () { M.toast("تمت الموافقة وظهوره في قايمة الموظف", "ok"); return loadAll(); })
         .catch(function (err) { e.target.disabled = false; M.toast("التأكيد ماحصلش: " + err.message, "err"); });
     }
 
@@ -580,49 +578,145 @@
       "</div></div>";
   }
 
+  function n2(n) { return Number(n || 0).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+  function dt2(iso) {
+    if (!iso) return "—";
+    var d = new Date(iso);
+    return d.getFullYear() + "/" + String(d.getMonth() + 1).padStart(2, "0") + "/" + String(d.getDate()).padStart(2, "0") +
+      " " + String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0");
+  }
+  function dOnly(iso) { return iso ? dt2(iso).split(" ")[0] : "—"; }
+
+  function stmtRows(d) {
+    var rows = [];
+    var lg = d.legacy;
+    var firstAt = (d.visits && d.visits.length) ? d.visits[0].created_at : null;
+    if (lg && Number(lg.amount) > 0) {
+      rows.push({ ts: lg.updated_at || firstAt || new Date().toISOString(), label: "قديم", note: lg.note || "",
+        owed: lg.direction === "credit" ? 0 : Number(lg.amount),
+        paid: lg.direction === "credit" ? Number(lg.amount) : 0, old: true });
+    }
+    (d.visits || []).forEach(function (v) {
+      var items = v.items || [];
+      if (!items.length) return;
+      var by = {};
+      items.forEach(function (i) { by[i.service] = (by[i.service] || 0) + 1; });
+      var parts = Object.keys(by).map(function (k) { return svcLabel(k) + (by[k] > 1 ? " ×" + by[k] : ""); });
+      rows.push({ ts: v.created_at, label: parts.join(" + "), note: "",
+        owed: Number(v.total || 0) + Number(v.extra || 0) - Number(v.disc || 0), paid: 0, vid: v.id });
+    });
+    (d.payments || []).forEach(function (p) {
+      if (p.kind === "payment") rows.push({ ts: p.created_at, label: "دفعة", note: p.note || "", owed: 0, paid: Number(p.amount), pid: p.id });
+      else if (p.kind === "charge") rows.push({ ts: p.created_at, label: "زيادة", note: p.note || "", owed: Number(p.amount), paid: 0, pid: p.id });
+      else rows.push({ ts: p.created_at, label: "خصم", note: p.note || "", owed: 0, paid: Number(p.amount), pid: p.id });
+    });
+    rows.sort(function (a, b) { return new Date(a.ts) - new Date(b.ts); });
+    return rows;
+  }
+
+  function stmtTotals(rows) {
+    var owed = 0, paid = 0;
+    rows.forEach(function (r) { owed += r.owed; paid += r.paid; });
+    return { owed: owed, paid: paid, balance: owed - paid };
+  }
+
+  function stmtHeadHtml(d, rows) {
+    var firstAt = (d.visits && d.visits.length) ? d.visits[0].created_at : (rows.length ? rows[0].ts : null);
+    return '<div class="st-hd">' +
+      '<div><span>اسم الحساب</span><b>' + esc(d.name || "—") + '</b></div>' +
+      '<div><span>تاريخ فتح الحساب</span><b>' + esc(dOnly(firstAt)) + '</b></div>' +
+      '<div><span>الرقم</span><b>' + esc(d.phone || "—") + '</b></div>' +
+      '</div>';
+  }
+
   function renderAccount() {
     var d = accClient;
     if (!d) return;
-    var visits = d.visits || [], pays = d.payments || [];
-    var charges = visits.reduce(function (a, v) { return a + Number(v.total || 0); }, 0);
-    var extra = pays.filter(function (p) { return p.kind === "charge"; }).reduce(function (a, p) { return a + Number(p.amount); }, 0);
-    var disc = pays.filter(function (p) { return p.kind === "discount"; }).reduce(function (a, p) { return a + Number(p.amount); }, 0);
-    var paid = pays.filter(function (p) { return p.kind === "payment"; }).reduce(function (a, p) { return a + Number(p.amount); }, 0);
-    var due = charges + extra - disc;
-    var balance = due - paid;
-    accBal = balance;
-
+    var rows = stmtRows(d), t = stmtTotals(rows);
+    accBal = t.balance;
     $("accAv").textContent = M.initials(d.name || "؟");
     $("accName").textContent = d.name || "—";
-    $("accSub").textContent = (d.phone ? d.phone + " · " : "") + visits.length + " معاملة";
+    $("accSub").textContent = (d.phone ? d.phone + " · " : "") + rows.length + " حركة";
 
-    var h = '<div class="acc-tot">' +
-      '<div><span>عليه</span><b>' + money(due) + "</b></div>" +
-      '<div><span>دفع</span><b>' + money(paid) + "</b></div>" +
-      '<div><span>المتبقي</span><b class="' + (balance > 0 ? "due" : "ok") + '">' + money(balance) + "</b></div>" +
-      "</div>";
+    var h = stmtHeadHtml(d, rows);
+    h += '<div class="st-pay">' +
+      '<input id="qPayAmt" type="number" inputmode="decimal" min="0" step="1" placeholder="مبلغ الدفعة">' +
+      '<input id="qPayNote" type="text" placeholder="ملاحظة (اختياري)">' +
+      '<button class="btn small qpay-save" type="button">تسجيل دفعة</button></div>';
 
+    var run = 0;
+    h += '<table class="stmt"><thead><tr><th>م</th><th>التاريخ</th><th>تفاصيل</th><th>عليه (مدين)</th><th>له (دائن)</th><th>الرصيد</th></tr></thead><tbody>';
+    rows.forEach(function (r, i) {
+      run += r.owed - r.paid;
+      h += '<tr><td>' + (i + 1) + '</td><td class="dt">' + esc(dt2(r.ts)) + '</td>' +
+        '<td class="d">' + esc(r.label) + (r.note ? '<span class="nt"> · ' + esc(r.note) + '</span>' : '') + '</td>' +
+        '<td>' + (r.owed ? n2(r.owed) : ".00") + '</td><td>' + (r.paid ? n2(r.paid) : ".00") + '</td>' +
+        '<td class="' + (run > 0 ? "due" : "ok") + '">' + n2(run) + '</td></tr>';
+    });
+    if (!rows.length) h += '<tr><td colspan="6" class="empty">مفيش حركات لسه.</td></tr>';
+    h += '</tbody><tfoot><tr><th colspan="3">إجمالي العمليات</th><th>' + n2(t.owed) + '</th><th>' + n2(t.paid) + '</th><th></th></tr></tfoot></table>';
+
+    h += '<div class="st-bal">الرصيد الحالي: <b class="' + (t.balance > 0 ? "due" : "ok") + '">' +
+      (t.balance > 0 ? "عليه (مدين) " : (t.balance < 0 ? "له (دائن) " : "متساوي ")) + n2(Math.abs(t.balance)) + '</b></div>';
+
+    h += '<div class="bar"><button class="btn secondary st-xlsx" type="button">إكسل كشف الحساب</button>' +
+      '<button class="btn secondary st-print" type="button">طباعة / PDF</button></div>';
+
+    h += '<details class="st-more"><summary>تعديل المعاملات والحساب القديم</summary>';
     h += legacyCardHtml(d.legacy);
-
     h += '<div class="txlist">';
-    if (!visits.length) h += '<p class="empty">مفيش معاملات لسه.</p>';
-    visits.forEach(function (v) { h += visitRowHtml(v); });
-    h += "</div>";
-
-    if (pays.length) {
-      h += '<h2 class="acc-h2"><span class="dot" style="background:#c2760c"></span> سجل السداد والتعديلات</h2><div class="ledger">';
-      pays.forEach(function (p) {
-        var label = p.kind === "payment" ? "سداد" : (p.kind === "charge" ? "زيادة" : "نقصان");
-        h += '<div class="lrow" data-id="' + p.id + '"><span class="chip ' + (p.kind === "payment" ? "" : "amber") + '">' + label + "</span>" +
-          "<span>" + money(p.amount) + "</span>" +
-          "<span class=\"when\">" + esc(M.fmtDate(p.created_at)) + "</span>" +
-          (p.note ? '<span class="note">' + esc(p.note) + "</span>" : "") +
-          '<button class="btn small danger delp-btn" type="button">مسح</button></div>';
-      });
-      h += "</div>";
-    }
+    (d.visits || []).forEach(function (v) { h += visitRowHtml(v); });
+    h += '</div></details>';
 
     $("accBody").innerHTML = h;
+  }
+
+  function statementSheet(d) {
+    var rows = stmtRows(d), t = stmtTotals(rows), run = 0;
+    var out = [];
+    out.push([{ v: "اسم الحساب", b: true }, d.name || "", "", "", "", ""]);
+    out.push([{ v: "تاريخ فتح الحساب", b: true }, dOnly((d.visits && d.visits.length) ? d.visits[0].created_at : (rows.length ? rows[0].ts : null)), "", "", "", ""]);
+    out.push([{ v: "الرقم", b: true }, d.phone || "", "", "", "", ""]);
+    out.push([]);
+    out.push(hdr(["م", "التاريخ", "تفاصيل", "عليه (مدين)", "له (دائن)", "الرصيد"]));
+    rows.forEach(function (r, i) {
+      run += r.owed - r.paid;
+      out.push([i + 1, dt2(r.ts), r.label + (r.note ? " - " + r.note : ""), r.owed || "", r.paid || "", run]);
+    });
+    out.push([]);
+    out.push([{ v: "إجمالي العمليات", b: true }, "", "", { v: t.owed, b: true }, { v: t.paid, b: true }, ""]);
+    out.push([{ v: "الرصيد الحالي", b: true },
+      t.balance > 0 ? "عليه (مدين)" : (t.balance < 0 ? "له (دائن)" : "متساوي"), "", "", "", Math.abs(t.balance)]);
+    var wb = window.MaroorXlsx.build([{ name: "كشف الحساب", rows: out, cols: [6, 18, 40, 14, 14, 14], freeze: 5 }]);
+    saveBlob(wb, "كشف-حساب-" + (d.name || "عميل") + "-" + today() + ".xlsx");
+  }
+
+  function printStatement(d) {
+    var rows = stmtRows(d), t = stmtTotals(rows), run = 0;
+    var h = '<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>كشف حساب</title>' +
+      '<style>body{font-family:Cairo,Arial,sans-serif;padding:16px;color:#12201d}' +
+      'h1{font-size:18px;margin:0 0 8px}.hd{font-size:13px;line-height:2;margin-bottom:10px}' +
+      '.hd b{display:inline-block;min-width:130px}' +
+      'table{width:100%;border-collapse:collapse;font-size:12px}th,td{border:1px solid #8a8a8a;padding:5px 6px;text-align:center}' +
+      'th{background:#e6f2ef}td.d{text-align:right}tfoot th{background:#f1f1f1}' +
+      '.tot{margin-top:12px;font-size:14px;font-weight:700}@page{size:A4;margin:12mm}</style></head><body>';
+    h += '<h1>كشف حساب</h1><div class="hd">' +
+      '<div><b>اسم الحساب:</b> ' + esc(d.name || "") + '</div>' +
+      '<div><b>تاريخ فتح الحساب:</b> ' + esc(dOnly((d.visits && d.visits.length) ? d.visits[0].created_at : (rows.length ? rows[0].ts : null))) + '</div>' +
+      '<div><b>الرقم:</b> ' + esc(d.phone || "—") + '</div><div><b>العنوان:</b></div></div>';
+    h += '<table><thead><tr><th>م</th><th>التاريخ</th><th>تفاصيل</th><th>عليه (مدين)</th><th>له (دائن)</th><th>الرصيد</th></tr></thead><tbody>';
+    rows.forEach(function (r, i) {
+      run += r.owed - r.paid;
+      h += '<tr><td>' + (i + 1) + '</td><td>' + esc(dt2(r.ts)) + '</td><td class="d">' + esc(r.label + (r.note ? " - " + r.note : "")) +
+        '</td><td>' + (r.owed ? n2(r.owed) : ".00") + '</td><td>' + (r.paid ? n2(r.paid) : ".00") + '</td><td>' + n2(run) + '</td></tr>';
+    });
+    h += '</tbody><tfoot><tr><th colspan="3">إجمالي العمليات</th><th>' + n2(t.owed) + '</th><th>' + n2(t.paid) + '</th><th></th></tr></tfoot></table>';
+    h += '<div class="tot">الرصيد الحالي: ' + (t.balance > 0 ? "عليه (مدين)" : (t.balance < 0 ? "له (دائن)" : "متساوي")) + ' = ' + n2(Math.abs(t.balance)) + '</div>';
+    h += '</body></html>';
+    var w = window.open("", "_blank");
+    if (!w) { M.toast("المتصفح منع فتح نافذة الطباعة", "err"); return; }
+    w.document.write(h); w.document.close(); w.focus();
+    setTimeout(function () { w.print(); }, 500);
   }
 
   function reloadAccount() {
@@ -666,6 +760,21 @@
   });
 
   $("accBody").addEventListener("click", function (e) {
+    if (e.target.classList.contains("qpay-save")) {
+      var amt = Number($("qPayAmt").value);
+      var nt = $("qPayNote").value;
+      if (!amt || amt <= 0) { M.toast("اكتب مبلغ الدفعة", "err"); return; }
+      var vs = accClient.visits || [];
+      if (!vs.length) { M.toast("العميل ملوش معاملة لسه", "err"); return; }
+      e.target.disabled = true;
+      api("/rest/v1/rpc/maroor_admin_payment", { method: "POST",
+        body: { p_visit_id: vs[0].id, p_client_name: accClient.name, p_kind: "payment", p_amount: amt, p_note: nt } })
+        .then(function () { M.toast("تم تسجيل الدفعة", "ok"); return reloadAccount().then(function () { return loadAccounts(true); }); })
+        .catch(function (err) { e.target.disabled = false; M.toast("ماحصلش: " + err.message, "err"); });
+      return;
+    }
+    if (e.target.classList.contains("st-xlsx")) { statementSheet(accClient); return; }
+    if (e.target.classList.contains("st-print")) { printStatement(accClient); return; }
     if (e.target.classList.contains("lg-save") || e.target.classList.contains("lg-clear")) {
       var card = e.target.closest(".lgcard");
       var clearing = e.target.classList.contains("lg-clear");
@@ -1090,6 +1199,208 @@
       .then(function () { btn.disabled = false; });
   });
 
+  /* ---------- الحساب القديم ---------- */
+  var lgState = { q: "", name: "" };
+
+  function loadLegacyList() {
+    var box = $("lgList");
+    box.innerHTML = '<div class="skeleton"></div>';
+    api("/rest/v1/rpc/maroor_admin_accounts", { method: "POST", body: { p_search: lgState.q, p_offset: 0, p_limit: 30 } })
+      .then(function (r) {
+        var rows = (r && r.rows) || [];
+        if (!rows.length) { box.innerHTML = '<p class="empty">مفيش عميل بالاسم دا.</p>'; return; }
+        box.innerHTML = rows.map(function (a) {
+          return '<button type="button" class="client lg-pick" data-name="' + esc(a.name) + '">' +
+            '<span class="avatar">' + esc(M.initials(a.name)) + '</span>' +
+            '<span class="info"><span class="nm">' + esc(a.name) + '</span>' +
+            '<span class="meta">' + (a.phone ? esc(a.phone) : "—") + '</span></span>' +
+            '<span class="chev">' + window.MAROOR_ICONS.chev + '</span></button>';
+        }).join("");
+      }).catch(function () { box.innerHTML = '<p class="empty">مش قادر أجيب العملاء دلوقتي.</p>'; });
+  }
+
+  var lgT = null;
+  $("lgSearch").addEventListener("input", function () {
+    clearTimeout(lgT);
+    lgT = setTimeout(function () { lgState.q = ($("lgSearch").value || "").trim(); loadLegacyList(); }, 300);
+  });
+
+  $("lgList").addEventListener("click", function (e) {
+    var b = e.target.closest ? e.target.closest(".lg-pick") : null;
+    if (!b) return;
+    lgState.name = b.dataset.name;
+    $("lgWho").textContent = lgState.name;
+    $("lgAmt").value = ""; $("lgNote").value = "";
+    $("lgForm").classList.remove("hidden");
+    $("lgAmt").focus();
+  });
+
+  $("lgSave").addEventListener("click", function () {
+    var amt = Number($("lgAmt").value);
+    if (!lgState.name) { M.toast("اختار العميل الأول", "err"); return; }
+    if (!amt || amt <= 0) { M.toast("اكتب المبلغ", "err"); return; }
+    var btn = $("lgSave"); btn.disabled = true;
+    api("/rest/v1/rpc/maroor_admin_legacy_set", { method: "POST",
+      body: { p_client_name: lgState.name, p_amount: amt, p_direction: "owed", p_note: $("lgNote").value } })
+      .then(function () {
+        M.toast("تم حفظ الحساب القديم لـ " + lgState.name, "ok");
+        $("lgForm").classList.add("hidden");
+        return loadAccounts(true);
+      })
+      .catch(function (e) { M.toast("ماحصلش: " + e.message, "err"); })
+      .then(function () { btn.disabled = false; });
+  });
+
+  /* ---------- سجل الحساب وملخص العملاء ---------- */
+  function byDate(a, b) { return new Date(a.created_at || a.ts) - new Date(b.created_at || b.ts); }
+
+  function buildLedger(p) {
+    var visits = p.visits || [], items = p.items || [], pays = p.payments || [], legacy = p.legacy || [];
+    var iv = groupItems(items);
+    var rows = [];
+    rows.push([{ v: "سجل الحساب — كل العمليات والدفعات وحساب كل عميل", b: true }, "", "", "", "", "", ""]);
+    rows.push([]);
+    rows.push([{ v: "العمليات", b: true }, "", "", "", "", "", ""]);
+    rows.push(hdr(["م", "التاريخ", "الاسم", "الخدمة", "العدد", "السعر", "الإجمالي"]));
+    var n = 0, gOwed = 0, clientAgg = {};
+    visits.slice().sort(byDate).forEach(function (v) {
+      var list = iv[v.id] || [];
+      if (!list.length) return;
+      var by = {};
+      list.forEach(function (i) {
+        var k = i.service;
+        by[k] = by[k] || { q: 0, p: Number(i.price || 0) };
+        by[k].q++;
+      });
+      Object.keys(by).forEach(function (k) {
+        n++;
+        var line = by[k].q * by[k].p;
+        gOwed += line;
+        rows.push([n, shortDate(v.created_at), v.client_name, svcLabel(k), by[k].q, by[k].p, line]);
+        var ck = M.normName(v.client_name);
+        var c = clientAgg[ck] || (clientAgg[ck] = { name: v.client_name, phone: v.client_phone || "", count: 0, owed: 0, paid: 0, svc: {} });
+        c.count++;
+        c.owed += line;
+        c.svc[k] = (c.svc[k] || 0) + by[k].q;
+        if (v.client_phone) c.phone = v.client_phone;
+      });
+    });
+    rows.push([]);
+    rows.push([{ v: "إجمالي العمليات", b: true }, "", "", "", "", "", { v: gOwed, b: true }]);
+    rows.push([]);
+    rows.push([{ v: "الدفعات", b: true }, "", "", "", "", "", ""]);
+    rows.push(hdr(["م", "التاريخ", "الاسم", "المبلغ", "ملاحظات", "", ""]));
+    var m = 0, gPaid = 0;
+    pays.slice().sort(byDate).forEach(function (x) {
+      if (x.kind !== "payment") return;
+      m++;
+      gPaid += Number(x.amount);
+      rows.push([m, shortDate(x.created_at), x.client_name, Number(x.amount), x.note || "", "", ""]);
+      var ck = M.normName(x.client_name);
+      var c = clientAgg[ck] || (clientAgg[ck] = { name: x.client_name, phone: "", count: 0, owed: 0, paid: 0, svc: {} });
+      c.paid += Number(x.amount);
+    });
+    rows.push([]);
+    rows.push([{ v: "إجمالي الدفعات", b: true }, "", "", { v: gPaid, b: true }, "", "", ""]);
+    rows.push([]);
+    rows.push([{ v: "الحساب لكل عميل", b: true }, "", "", "", "", "", ""]);
+    rows.push(hdr(["م", "العميل", "التليفون", "عدد العمليات", "عليه", "له (دفعات)", "الباقي"]));
+    var lgBy = {};
+    legacy.forEach(function (l) { lgBy[M.normName(l.client_name)] = l; });
+    var i2 = 0, tOwed = 0, tPaid = 0;
+    Object.keys(clientAgg).sort().forEach(function (k) {
+      var c = clientAgg[k];
+      var lg = lgBy[k];
+      var lgOwed = lg && lg.direction !== "credit" ? Number(lg.amount) : 0;
+      var lgCredit = lg && lg.direction === "credit" ? Number(lg.amount) : 0;
+      var owed = c.owed + lgOwed;
+      var paid = c.paid + lgCredit;
+      i2++; tOwed += owed; tPaid += paid;
+      rows.push([i2, c.name, c.phone, c.count, owed, paid, owed - paid]);
+    });
+    rows.push([]);
+    rows.push([{ v: "إجمالي الكل", b: true }, "", "", "", { v: tOwed, b: true }, { v: tPaid, b: true }, { v: tOwed - tPaid, b: true }]);
+    var wb = window.MaroorXlsx.build([{ name: "سجل الحساب", rows: rows, cols: [6, 13, 26, 18, 10, 11, 12] }]);
+    saveBlob(wb, "سجل-الحساب-" + today() + ".xlsx");
+  }
+
+  function buildSummary(p) {
+    var visits = p.visits || [], items = p.items || [], pays = p.payments || [], legacy = p.legacy || [];
+    var iv = groupItems(items);
+    var svcIds = CFG.services.map(function (x) { return x.id; });
+    var agg = {};
+    function slot(name, phone) {
+      var k = M.normName(name);
+      var c = agg[k] || (agg[k] = { name: name, phone: phone || "", count: 0, owed: 0, paid: 0, svc: {} });
+      if (phone) c.phone = phone;
+      return c;
+    }
+    visits.slice().sort(byDate).forEach(function (v) {
+      var list = iv[v.id] || [];
+      if (!list.length) return;
+      var c = slot(v.client_name, v.client_phone);
+      c.count++;
+      list.forEach(function (i) {
+        c.owed += Number(i.price || 0);
+        c.svc[i.service] = (c.svc[i.service] || 0) + 1;
+      });
+    });
+    pays.forEach(function (x) {
+      var c = slot(x.client_name, "");
+      if (x.kind === "payment") c.paid += Number(x.amount);
+      else if (x.kind === "charge") c.owed += Number(x.amount);
+      else c.paid += Number(x.amount);
+    });
+    var lgBy = {};
+    legacy.forEach(function (l) { lgBy[M.normName(l.client_name)] = l; });
+    Object.keys(lgBy).forEach(function (k) {
+      var l = lgBy[k];
+      var c = slot(l.client_name, "");
+      if (l.direction === "credit") c.paid += Number(l.amount); else c.owed += Number(l.amount);
+    });
+
+    var head = ["م", "العميل", "التليفون", "عدد المعاملات"];
+    svcIds.forEach(function (id) { head.push(svcLabel(id)); });
+    head.push("إجمالي عليه", "دفعاته", "الصافي");
+    var rows = [hdr(head)];
+    var i = 0, tOwed = 0, tPaid = 0;
+    Object.keys(agg).sort().forEach(function (k) {
+      var c = agg[k];
+      i++;
+      var row = [i, c.name, c.phone, c.count];
+      svcIds.forEach(function (id) { row.push(c.svc[id] || ""); });
+      row.push(c.owed, c.paid, c.owed - c.paid);
+      tOwed += c.owed; tPaid += c.paid;
+      rows.push(row);
+    });
+    rows.push([]);
+    var tot = [{ v: "إجمالي الكل", b: true }, "", "", { v: i, b: true }];
+    svcIds.forEach(function () { tot.push(""); });
+    tot.push({ v: tOwed, b: true }, { v: tPaid, b: true }, { v: tOwed - tPaid, b: true });
+    rows.push(tot);
+    var cols = [6, 26, 15, 12];
+    svcIds.forEach(function () { cols.push(11); });
+    cols.push(13, 12, 13);
+    var wb = window.MaroorXlsx.build([{ name: "ملخص العملاء", rows: rows, cols: cols, freeze: 1 }]);
+    saveBlob(wb, "ملخص-العملاء-" + today() + ".xlsx");
+  }
+
+  $("ledgerBtn").addEventListener("click", function () {
+    var b = $("ledgerBtn"); b.disabled = true;
+    api("/rest/v1/rpc/maroor_admin_export_all", { method: "POST", body: {} })
+      .then(function (p) { buildLedger(p || {}); M.toast("تم تحميل سجل الحساب", "ok"); })
+      .catch(function (e) { M.toast("ماحصلش: " + e.message, "err"); })
+      .then(function () { b.disabled = false; });
+  });
+
+  $("summaryBtn").addEventListener("click", function () {
+    var b = $("summaryBtn"); b.disabled = true;
+    api("/rest/v1/rpc/maroor_admin_export_all", { method: "POST", body: {} })
+      .then(function (p) { buildSummary(p || {}); M.toast("تم تحميل ملخص العملاء", "ok"); })
+      .catch(function (e) { M.toast("ماحصلش: " + e.message, "err"); })
+      .then(function () { b.disabled = false; });
+  });
+
   /* ---------- الدخول والخروج ---------- */
   $("loginBtn").addEventListener("click", function () { login().catch(function () {}); });
   $("loginPass").addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); $("loginBtn").click(); } });
@@ -1106,6 +1417,7 @@
   $("appLogo").innerHTML = window.MAROOR_ICONS.road;
   $("accSearchIco").innerHTML = window.MAROOR_ICONS.search;
   $("empSearchIco").innerHTML = window.MAROOR_ICONS.search;
+  if ($("lgSearchIco")) $("lgSearchIco").innerHTML = window.MAROOR_ICONS.search;
 
   if (loadSession()) {
     if (session.mode === "manager") {
