@@ -1,8 +1,13 @@
 /* ===== v2: تسجيل عميل (اسم + تليفون) + تسجيل خدمات بالعدد ===== */
 (function () {
+  window.MAROOR_BUILD = "202612133";
   var M = window.Maroor, CFG = M.cfg;
   var PAGE = 20;
   var offset = 0, q = "", loading = false, busy = false;
+  var lastSig = "", touching = 0;
+  ["touchstart", "pointerdown"].forEach(function (ev) {
+    document.addEventListener(ev, function () { touching = Date.now(); }, { passive: true });
+  });
 
   var $name = document.getElementById("clientName");
   var $phone = document.getElementById("clientPhone");
@@ -97,6 +102,16 @@
     }
     return M.api(url).then(function (rows) {
       rows = rows || [];
+      if (reset && !q) {
+        var sig = rows.map(function (r) { return r.id + "|" + r.items + "|" + r.name + "|" + r.phone; }).join(",");
+        if (sig === lastSig && $clients.querySelector(".client")) {
+          offset = rows.length;
+          $moreBar.classList.toggle("hidden", rows.length < PAGE);
+          loading = false;
+          return;
+        }
+        lastSig = sig;
+      }
       if (reset) $clients.innerHTML = "";
       rows.forEach(function (r) { $clients.insertAdjacentHTML("beforeend", rowHtml(r)); });
       offset += rows.length;
@@ -129,11 +144,31 @@
     return CFG.services.map(function (s) {
       return '<label class="svc-row" for="q_' + s.id + '">' +
           '<span class="svc-ico">' + (window.MAROOR_ICONS[s.icon] || "") + "</span>" +
-          '<span class="svc-lbl">' + esc(s.label) + "</span>" +
+          '<span class="svc-txt">' +
+            '<span class="svc-lbl">' + esc(s.label) + '</span>' +
+            '<span class="svc-prev hidden" data-svc="' + s.id + '"></span>' +
+          "</span>" +
           '<input class="svc-qty" id="q_' + s.id + '" data-svc="' + s.id + '" type="number" inputmode="numeric" ' +
                  'min="0" max="999" step="1" placeholder="0" autocomplete="off">' +
         "</label>";
     }).join("");
+  }
+
+  /* الخدمات اللي اتعملت للعميل قبل كده */
+  function loadPrevCounts(id) {
+    return M.api("/rest/v1/rpc/maroor_client_service_counts", { method: "POST", body: { p_client: id } })
+      .then(function (c) {
+        c = c || {};
+        var any = false;
+        [].forEach.call($svcList.querySelectorAll(".svc-prev"), function (el) {
+          var n = Number(c[el.dataset.svc] || 0);
+          if (n > 0) { any = true; el.textContent = "اتعمل قبل كده: " + n; el.classList.remove("hidden"); }
+          else { el.textContent = ""; el.classList.add("hidden"); }
+        });
+        var note = document.getElementById("svcPrevNote");
+        if (note) note.classList.toggle("hidden", !any);
+      })
+      .catch(function () { /* لو الدالة لسه مش موجودة، منعملش حاجة */ });
   }
 
   function recount() {
@@ -151,6 +186,7 @@
     $svcSub.textContent = phone ? (phone + " · سجّل الخدمات اللي اتعملت") : "سجّل الخدمات اللي اتعملت";
     $svcList.innerHTML = svcRows();
     recount();
+    loadPrevCounts(id);
     $svcPage.hidden = false;
     window.scrollTo(0, 0);
     document.body.style.overflow = "hidden";
@@ -214,5 +250,9 @@
   });
 
   load(true);
-  setInterval(function () { if (!document.hidden && !q && !current) load(true); }, 60000);
+  setInterval(function () {
+    if (document.hidden || q || current) return;
+    if (touching && Date.now() - touching < 1500) return;   // متلمسش القايمة وانت بتدوس
+    load(true);
+  }, 60000);
 })();

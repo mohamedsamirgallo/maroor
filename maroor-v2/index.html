@@ -80,6 +80,7 @@
   <main class="wrap">
     <section class="card">
       <p class="hint" style="margin:0 0 6px">اكتب عدد كل خدمة في الخانة. اللي مش اتعمل سيبه فاضي.</p>
+      <p class="hint hidden" id="svcPrevNote">الخدمات اللي تحت كلمة «اتعمل قبل كده» محسوبة قبل كده على العميل — الخانة بتزود عليها بس.</p>
       <div id="svcList"></div>
     </section>
 
@@ -100,6 +101,21 @@
 <script src="config.js?v=202612132"></script>
 <script src="icons.js?v=202612132"></script>
 <script src="common.js?v=202612132"></script>
-<script src="app.js?v=202612132"></script>
+<script>window.MAROOR_HTML_V = "202612133";</script>
+<script src="app.js?v=202612133"></script>
+<script>
+(function () {
+  if (window.MAROOR_BUILD && window.MAROOR_HTML_V && window.MAROOR_BUILD !== window.MAROOR_HTML_V) {
+    try {
+      if (sessionStorage.getItem("maroor_vfix") !== window.MAROOR_HTML_V) {
+        sessionStorage.setItem("maroor_vfix", window.MAROOR_HTML_V);
+        var u = new URL(location.href);
+        u.searchParams.set("v", window.MAROOR_HTML_V);
+        location.replace(u.toString());
+      }
+    } catch (e) {}
+  }
+})();
+</script>
 </body>
 </html>
