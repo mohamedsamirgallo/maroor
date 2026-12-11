@@ -1,6 +1,6 @@
 /* ===== v2: تسجيل عميل (اسم + تليفون) + تسجيل خدمات بالعدد ===== */
 (function () {
-  window.MAROOR_BUILD = "202612138";
+  window.MAROOR_BUILD = "202612140";
   var M = window.Maroor, CFG = M.cfg;
 
   /* ---------- قفل الدخول ---------- */
