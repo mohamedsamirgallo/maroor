@@ -557,14 +557,23 @@
   /* ---------- شيت حساب العميل ---------- */
   var accClient = null;
   var accBal = 0;
+  var accPrices = {};      // أسعار العميل الخاصة (service -> price)
+
+  function loadClientPrices(name) {
+    return api("/rest/v1/rpc/maroor_admin_client_prices", { method: "POST", body: { p_name: name } })
+      .then(function (r) { accPrices = r || {}; })
+      .catch(function () { accPrices = {}; });
+  }
 
   function openAccount(name) {
     api("/rest/v1/rpc/maroor_admin_client", { method: "POST", body: { p_name: name } })
       .then(function (d) {
         accClient = d || {};
-        renderAccount();
-        $("accBg").hidden = false;
-        document.body.classList.add("locked");
+        return loadClientPrices(name).then(function () {
+          renderAccount();
+          $("accBg").hidden = false;
+          document.body.classList.add("locked");
+        });
       })
       .catch(function (e) { M.toast("مش قادر أفتح الحساب: " + e.message, "err"); });
   }
@@ -682,6 +691,23 @@
       '</div>';
   }
 
+  function clientPricesHtml() {
+    var rows = CFG.services.map(function (sv) {
+      var own = accPrices[sv.id];
+      var g = prices[sv.id] == null ? 0 : prices[sv.id];
+      return '<div class="cp-row" data-service="' + sv.id + '">' +
+        '<span class="cp-name">' + esc(sv.label) + '</span>' +
+        '<input class="cp-in" type="number" inputmode="decimal" min="0" step="1" placeholder="' + g + '" value="' +
+          (own == null ? "" : Number(own)) + '">' +
+        (own == null ? "" : '<span class="cp-badge">خاص</span>') +
+        '</div>';
+    }).join("");
+    return '<details class="cp-card"><summary>أسعار العميل <span class="hint">(اختياري · مش بتعمل أي فلوس على العميل)</span></summary>' +
+      '<p class="hint">حط سعر الخدمة للعميل ده. لو سيبتها فاضية بيتحسب بسعر المكتب اللي في تاب «الأسعار». الأسعار دي بتتطبق على الخدمات اللي تتسجل من هنا ورايح.</p>' +
+      rows +
+      '<button class="btn small cp-save" type="button">حفظ أسعار العميل</button></details>';
+  }
+
   function renderAccount() {
     var d = accClient;
     if (!d) return;
@@ -692,6 +718,7 @@
     $("accSub").textContent = (d.phone ? d.phone + " · " : "") + rows.length + " حركة";
 
     var h = stmtHeadHtml(d, rows);
+    h += clientPricesHtml();
     h += '<div class="st-pay">' +
       '<input id="qPayAmt" type="number" inputmode="decimal" min="0" step="1" placeholder="مبلغ الدفعة">' +
       '<input id="qPayNote" type="text" placeholder="ملاحظة (اختياري)">' +
@@ -824,6 +851,20 @@
         body: { p_visit_id: vs[0].id, p_client_name: accClient.name, p_kind: "payment", p_amount: amt, p_note: nt } })
         .then(function () { M.toast("تم تسجيل الدفعة", "ok"); return reloadAccount().then(function () { return loadAccounts(true); }); })
         .catch(function (err) { e.target.disabled = false; M.toast("ماحصلش: " + err.message, "err"); });
+      return;
+    }
+    if (e.target.classList.contains("cp-save")) {
+      var items = [];
+      [].forEach.call($("accBody").querySelectorAll(".cp-row"), function (r) {
+        var v = (r.querySelector(".cp-in").value || "").trim();
+        items.push({ service: r.dataset.service, price: v === "" ? "" : Number(v) });
+      });
+      e.target.disabled = true;
+      api("/rest/v1/rpc/maroor_admin_set_client_prices", { method: "POST", body: { p_name: accClient.name, p_items: items } })
+        .then(function () { return loadClientPrices(accClient.name); })
+        .then(function () { renderAccount(); M.toast("تم حفظ أسعار " + accClient.name, "ok"); })
+        .catch(function (err) { M.toast("مش قادر أحفظ الأسعار: " + err.message, "err"); })
+        .then(function () { e.target.disabled = false; });
       return;
     }
     if (e.target.classList.contains("st-xlsx")) { statementSheet(accClient); return; }
