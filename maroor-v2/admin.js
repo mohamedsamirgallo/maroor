@@ -242,7 +242,7 @@
     return api("/rest/v1/rpc/maroor_admin_dashboard", { method: "POST", body: {} }).then(function (d) {
       if (!d) return;
       $("statPaid").textContent = money(d.paid);
-      $("statDue").textContent = money(Number(d.charges) + Number(d.extra) - Number(d.disc) - Number(d.paid));
+      // «مستحق على العملاء» بيتحسب في loadAccounts من نفس أرقام القايمة عشان يطابقها
       $("statClients").textContent = d.clients || 0;
       $("statPending").textContent = d.pending || 0;
       $("cntPending").textContent = d.pending || 0;
@@ -462,7 +462,7 @@
   });
 
   /* ---------- حسابات العملاء ---------- */
-  var accState = { q: "", offset: 0 };
+  var accState = { q: "", offset: 0, limit: 50 };
 
   function accRowHtml(a) {
     var bal = Number(a.balance || 0);
@@ -539,13 +539,13 @@
           box.innerHTML = '<p class="empty">' + (accState.q ? "مفيش عميل بالاسم دا." : "مفيش حسابات لسه.") + "</p>";
           return;
         }
-        rows.slice(0, 50).forEach(function (a) { box.insertAdjacentHTML("beforeend", accRowHtml(a)); });
-        $("accMoreBar").classList.add("hidden");
+        rows.slice(0, accState.limit).forEach(function (a) { box.insertAdjacentHTML("beforeend", accRowHtml(a)); });
+        $("accMoreBar").classList.toggle("hidden", rows.length <= accState.limit);
       })
       .catch(function (e) { box.innerHTML = '<p class="empty">مش قادر أجيب الحسابات دلوقتي.</p>'; });
   }
 
-  $("accMoreBtn").addEventListener("click", function () { loadAccounts(false); });
+  $("accMoreBtn").addEventListener("click", function () { accState.limit += 50; loadAccounts(true); });
 
   var accT = null;
   $("accSearch").addEventListener("input", function () {
@@ -736,7 +736,7 @@
       h += '<tr><td>' + (i + 1) + '</td><td class="dt" dir="ltr">' + esc(dt2(r.ts).split(" ")[0]) + "<br>" + esc(dt2(r.ts).split(" ")[1] || "") + '</td>' +
         '<td class="d">' + esc(r.label) + (r.note ? '<span class="nt"> · ' + esc(r.note) + '</span>' : '') + '</td>' +
         '<td>' + (r.owed ? n2(r.owed) : ".00") + '</td><td>' + (r.paid ? n2(r.paid) : ".00") + '</td>' +
-        '<td class="' + (run > 0 ? "due" : "ok") + '">' + n2(run) + '</td></tr>';
+        '<td class="' + (run > 0 ? "due" : "ok") + '">' + n2(Math.abs(run)) + (run < 0 ? ' <span class="nt">له</span>' : "") + '</td></tr>';
     });
     if (!rows.length) h += '<tr><td colspan="6" class="empty">مفيش حركات لسه.</td></tr>';
     h += '</tbody><tfoot><tr><th colspan="3">إجمالي العمليات</th><th>' + n2(t.owed) + '</th><th>' + n2(t.paid) + '</th><th></th></tr></tfoot></table>';
