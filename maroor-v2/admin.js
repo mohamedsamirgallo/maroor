@@ -1419,6 +1419,63 @@
     saveBlob(wb, "سجل-الحساب-" + today() + ".xlsx");
   }
 
+  var AR_MONTHS = ["يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"];
+
+  /* الأسبوع اللي خلص: من خميس لخميس (لحد الأربع اللي قبله) */
+  function weekRange() {
+    var now = new Date();
+    var end = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    var back = (end.getDay() - 4 + 7) % 7;          // 4 = الخميس
+    end.setDate(end.getDate() - back);              // خميس 00:00 (نهاية الأسبوع)
+    var start = new Date(end.getTime());
+    start.setDate(start.getDate() - 7);
+    var wed = new Date(end.getTime());
+    wed.setDate(wed.getDate() - 1);
+    function f(d) { return d.getDate() + " " + AR_MONTHS[d.getMonth()]; }
+    return {
+      from: start,
+      to: end,
+      label: "الأسبوع من الخميس " + f(start) + " إلى الأربعاء " + f(wed) + " " + wed.getFullYear()
+    };
+  }
+
+  function weeklyTable(p, r) {
+    var from = r.from.getTime(), to = r.to.getTime();
+    var iv = groupItems(p.items || []);
+    var agg = {};
+    function slot(name) {
+      var k = M.normName(name);
+      return agg[k] || (agg[k] = { name: name, count: 0, work: 0, paid: 0 });
+    }
+    (p.visits || []).forEach(function (v) {
+      var t = new Date(v.created_at).getTime();
+      if (!(t >= from && t < to)) return;
+      var list = iv[v.id] || [];
+      if (!list.length) return;
+      var c = slot(v.client_name);
+      c.count++;
+      list.forEach(function (i) { c.work += Number(i.price || 0); });
+    });
+    (p.payments || []).forEach(function (x) {
+      var t = new Date(x.created_at).getTime();
+      if (!(t >= from && t < to)) return;
+      var c = slot(x.client_name);
+      if (x.kind === "charge") c.work += Number(x.amount);
+      else c.paid += Number(x.amount);
+    });
+    var head = ["م", "العميل", "عدد المعاملات", "قيمة الأعمال", "الدفعات", "صافي الأسبوع"];
+    var rows = [head];
+    var i = 0, tw = 0, tp = 0;
+    Object.keys(agg).sort().forEach(function (k) {
+      var c = agg[k];
+      i++;
+      rows.push([i, c.name, c.count, c.work, c.paid, c.work - c.paid]);
+      tw += c.work; tp += c.paid;
+    });
+    rows.push(["إجمالي الأسبوع", "", i, tw, tp, tw - tp]);
+    return rows;
+  }
+
   function buildSummary(p, auto, noDownload) {
     var visits = p.visits || [], items = p.items || [], pays = p.payments || [], legacy = p.legacy || [];
     var iv = groupItems(items);
@@ -1479,11 +1536,18 @@
     var cols = [6, 26, 15, 12];
     svcIds.forEach(function () { cols.push(11); });
     cols.push(13, 12, 13);
+    var wk = weekRange();
+    var title = "ملخص العملاء — " + wk.label + " · الأرقام تراكمية من أول التشغيل";
+    var titled = [[{ v: title, b: true }]].concat(rows);
+    var weekly = weeklyTable(p, wk);
     if (!noDownload) {
-      var wb = window.MaroorXlsx.build([{ name: "ملخص العملاء", rows: rows, cols: cols, freeze: 1 }]);
+      var wb = window.MaroorXlsx.build([
+        { name: "ملخص العملاء", rows: titled, cols: cols, freeze: 2 },
+        { name: "حركة الأسبوع", rows: weekly, cols: [6, 26, 14, 14, 14, 14], freeze: 1 }
+      ]);
       saveBlob(wb, "ملخص-العملاء-" + today() + ".xlsx");
     }
-    return { clients: i, owed: tOwed, paid: tPaid, table: plain };
+    return { clients: i, owed: tOwed, paid: tPaid, table: plain, period: wk.label, weekly: weekly };
   }
 
   /* للاستخدام الآلي (مهمة الخميس): نفس أرقام الملف بدون تحميل */
