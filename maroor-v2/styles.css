@@ -547,6 +547,6 @@ table.stmt td.dt{white-space:normal;line-height:1.35}
 .cp-row{display:flex;align-items:center;gap:8px;padding:5px 0;border-bottom:1px dashed var(--line)}
 .cp-row:last-of-type{border-bottom:none}
 .cp-name{flex:1;font-size:13.5px;font-weight:600;color:var(--ink)}
-.cp-in{width:86px;flex:none;padding:8px 8px;border:1.5px solid var(--line);border-radius:10px;text-align:center;font-size:15px;font-weight:700;background:#fff;color:var(--ink)}
+.cp-row .cp-in{width:86px;flex:none;padding:8px 8px;border:1.5px solid var(--line);border-radius:10px;text-align:center;font-size:15px;font-weight:700;background:#fff;color:var(--ink)}
 .cp-badge{font-size:11px;font-weight:700;color:#0f6b5c;background:#e6f2ef;border-radius:8px;padding:2px 6px}
 .cp-card .cp-save{margin-top:10px;width:100%}
