@@ -93,7 +93,7 @@
     $("whoami").textContent = mgr ? CFG.officeName : (session.full_name || "موظف") + " · " + CFG.officeName;
     ["panelPending", "panelClients", "panelAdd", "panelPrices", "panelStaff", "panelReports",
      "panelEmpAdd", "panelEmpList"].forEach(function (p) { $(p).classList.add("hidden"); });
-    if (mgr) { setTab("pending"); loadAll(); housekeeping(); }
+    if (mgr) { setTab("pending"); loadAll().then(maybeWeeklySummary); housekeeping(); }
     else { setTab("empAdd"); }
   }
 
@@ -1419,7 +1419,7 @@
     saveBlob(wb, "سجل-الحساب-" + today() + ".xlsx");
   }
 
-  function buildSummary(p) {
+  function buildSummary(p, auto, noDownload) {
     var visits = p.visits || [], items = p.items || [], pays = p.payments || [], legacy = p.legacy || [];
     var iv = groupItems(items);
     var svcIds = CFG.services.map(function (x) { return x.id; });
@@ -1457,6 +1457,7 @@
     var head = ["م", "العميل", "التليفون", "عدد المعاملات"];
     svcIds.forEach(function (id) { head.push(svcLabel(id)); });
     head.push("إجمالي عليه", "دفعاته", "الصافي");
+    var plain = [head];
     var rows = [hdr(head)];
     var i = 0, tOwed = 0, tPaid = 0;
     Object.keys(agg).sort().forEach(function (k) {
@@ -1467,7 +1468,9 @@
       row.push(c.owed, c.paid, c.owed - c.paid);
       tOwed += c.owed; tPaid += c.paid;
       rows.push(row);
+      plain.push(row);
     });
+    plain.push(["إجمالي الكل", "", "", i].concat(svcIds.map(function () { return ""; }), [tOwed, tPaid, tOwed - tPaid]));
     rows.push([]);
     var tot = [{ v: "إجمالي الكل", b: true }, "", "", { v: i, b: true }];
     svcIds.forEach(function () { tot.push(""); });
@@ -1476,8 +1479,40 @@
     var cols = [6, 26, 15, 12];
     svcIds.forEach(function () { cols.push(11); });
     cols.push(13, 12, 13);
-    var wb = window.MaroorXlsx.build([{ name: "ملخص العملاء", rows: rows, cols: cols, freeze: 1 }]);
-    saveBlob(wb, "ملخص-العملاء-" + today() + ".xlsx");
+    if (!noDownload) {
+      var wb = window.MaroorXlsx.build([{ name: "ملخص العملاء", rows: rows, cols: cols, freeze: 1 }]);
+      saveBlob(wb, "ملخص-العملاء-" + today() + ".xlsx");
+    }
+    return { clients: i, owed: tOwed, paid: tPaid, table: plain };
+  }
+
+  /* للاستخدام الآلي (مهمة الخميس): نفس أرقام الملف بدون تحميل */
+  window.MaroorSummaryTable = function () {
+    return api("/rest/v1/rpc/maroor_admin_export_all", { method: "POST", body: {} })
+      .then(function (p) { return buildSummary(p || {}, true, true); });
+  };
+
+  /* ---------- ملخص العميلات الأسبوعي: يتولّد أول ما اللوحة تتفتح بعد خميس 12 بالليل ---------- */
+  function lastThursdayMidnight() {
+    var n = new Date();
+    var d = new Date(n.getFullYear(), n.getMonth(), n.getDate());
+    var diff = (d.getDay() - 4 + 7) % 7;   // 4 = الخميس
+    d.setDate(d.getDate() - diff);
+    return d.getTime();
+  }
+
+  function maybeWeeklySummary() {
+    if (role !== "manager") return;
+    var b = lastThursdayMidnight();
+    var last = Number(localStorage.getItem("maroor_weekly_summary") || 0);
+    if (last >= b) return;
+    api("/rest/v1/rpc/maroor_admin_export_all", { method: "POST", body: {} })
+      .then(function (p) {
+        var r = buildSummary(p || {}, true) || {};
+        localStorage.setItem("maroor_weekly_summary", String(b));
+        M.toast("ملخص الأسبوع نزل لوحده (" + (r.clients || 0) + " عميل)", "ok");
+      })
+      .catch(function () { /* مش مشكلة، الزر اليدوي موجود */ });
   }
 
   $("ledgerBtn").addEventListener("click", function () {
