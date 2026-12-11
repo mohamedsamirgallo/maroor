@@ -71,7 +71,7 @@
   /* ---------- قايمة العملاء ---------- */
   function rowHtml(r) {
     var n = Number(r.items || 0);
-    return '<button type="button" class="client tap" data-id="' + esc(r.id) + '" data-name="' + esc(r.name) + '">' +
+    return '<button type="button" class="client tap" data-id="' + esc(r.id) + '" data-name="' + esc(r.name) + '" data-phone="' + esc(r.phone || "") + '">' +
         '<span class="avatar">' + esc(M.initials(r.name)) + "</span>" +
         '<span class="info">' +
           '<span class="nm">' + esc(r.name) + "</span>" +
@@ -91,7 +91,10 @@
       $moreBar.classList.add("hidden");
     }
     var url = "/rest/v1/maroor_v2_clients?select=id,name,phone,items,created_at&order=created_at.desc&limit=" + PAGE + "&offset=" + offset;
-    if (q) url += "&name=ilike.*" + encodeURIComponent(q) + "*";
+    if (q) {
+      var like = "*" + q.replace(/[%*,()\\]/g, " ").replace(/\s+/g, " ").trim() + "*";
+      url += "&or=" + encodeURIComponent("(name.ilike." + like + ",phone.ilike." + like + ")");
+    }
     return M.api(url).then(function (rows) {
       rows = rows || [];
       if (reset) $clients.innerHTML = "";
@@ -99,7 +102,7 @@
       offset += rows.length;
       if (reset && !rows.length) {
         $clients.innerHTML = q
-          ? '<p class="empty">مفيش عميل بالاسم دا.</p>'
+          ? '<p class="empty">مفيش عميل بالاسم أو الرقم دا.</p>'
           : '<p class="empty">لسه مفيش عملاء متأكدين.</p>';
       }
       $moreBar.classList.toggle("hidden", rows.length < PAGE);
@@ -142,10 +145,10 @@
     return n;
   }
 
-  function openSheet(id, name) {
+  function openSheet(id, name, phone) {
     current = { id: id, name: name };
     $svcName.textContent = name;
-    $svcSub.textContent = "سجّل الخدمات اللي اتعملت";
+    $svcSub.textContent = phone ? (phone + " · سجّل الخدمات اللي اتعملت") : "سجّل الخدمات اللي اتعملت";
     $svcList.innerHTML = svcRows();
     recount();
     $svcPage.hidden = false;
@@ -168,7 +171,7 @@
   $clients.addEventListener("click", function (e) {
     var b = e.target.closest(".client.tap");
     if (!b) return;
-    openSheet(b.dataset.id, b.dataset.name);
+    openSheet(b.dataset.id, b.dataset.name, b.dataset.phone);
   });
 
   $svcList.addEventListener("input", function (e) {
