@@ -494,16 +494,16 @@
     var agg = {};
     visits.forEach(function (v) {
       var list = iv[v.id] || [];
-      if (!list.length) return;
       var k = M.normName(v.client_name);
       var c = agg[k] || (agg[k] = { name: v.client_name, phone: v.client_phone || "", visits: 0, owed: 0, paid: 0, last_at: v.created_at });
+      if (v.client_phone) c.phone = v.client_phone;
+      if (new Date(v.created_at) > new Date(c.last_at)) c.last_at = v.created_at;
+      if (!list.length) return;   // عميل لسه من غير خدمات — يفضل ظاهر في القايمة
       var total = list.reduce(function (a, i) { return a + Number(i.price || 0); }, 0);
       var t = byVisit[v.id] || { paid: 0, extra: 0, disc: 0 };
       c.visits++;
       c.owed += total + t.extra - t.disc;
       c.paid += t.paid;
-      if (v.client_phone) c.phone = v.client_phone;
-      if (new Date(v.created_at) > new Date(c.last_at)) c.last_at = v.created_at;
     });
     Object.keys(agg).forEach(function (k) {
       var c = agg[k];
