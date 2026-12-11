@@ -1,6 +1,6 @@
 /* ===== v2: تسجيل عميل (اسم + تليفون) + تسجيل خدمات بالعدد ===== */
 (function () {
-  window.MAROOR_BUILD = "202612138";
+  window.MAROOR_BUILD = "202612139";
   var M = window.Maroor, CFG = M.cfg;
 
   /* ---------- قفل الدخول ---------- */
@@ -210,6 +210,7 @@
             '<span class="svc-lbl">' + esc(s.label) + '</span>' +
             '<span class="svc-prev hidden" data-svc="' + s.id + '"></span>' +
           "</span>" +
+          '<span class="svc-price" data-svc="' + s.id + '">—</span>' +
           '<input class="svc-qty" id="q_' + s.id + '" data-svc="' + s.id + '" type="number" inputmode="numeric" ' +
                  'min="0" max="999" step="1" placeholder="0" autocomplete="off">' +
         "</label>";
@@ -233,13 +234,36 @@
       .catch(function () { /* لو الدالة لسه مش موجودة، منعملش حاجة */ });
   }
 
+  var curPrices = {};
+
   function recount() {
-    var n = 0;
+    var n = 0, money = 0;
     [].forEach.call($svcList.querySelectorAll(".svc-qty"), function (i) {
-      n += Math.max(0, parseInt(i.value, 10) || 0);
+      var qty = Math.max(0, parseInt(i.value, 10) || 0);
+      n += qty;
+      money += qty * Number(curPrices[i.dataset.svc] || 0);
     });
     $svcCount.textContent = n;
+    var m = document.getElementById("svcMoney");
+    if (m) m.textContent = money.toLocaleString("en-US") + " ج.م";
     return n;
+  }
+
+  /* أسعار العميل الثابتة (من الإدارة) — للقراءة بس */
+  function loadPrices(id) {
+    return M.api("/rest/v1/rpc/maroor_client_price_list", { method: "POST", body: { p_client: id } })
+      .then(function (p) {
+        curPrices = p || {};
+        [].forEach.call($svcList.querySelectorAll(".svc-price"), function (el) {
+          var v = Number(curPrices[el.dataset.svc] || 0);
+          el.textContent = v.toLocaleString("en-US") + " ج.م";
+          el.classList.toggle("zero", v === 0);
+        });
+        recount();
+      })
+      .catch(function () {
+        [].forEach.call($svcList.querySelectorAll(".svc-price"), function (el) { el.textContent = "0 ج.م"; el.classList.add("zero"); });
+      });
   }
 
   function openSheet(id, name, phone) {
@@ -247,7 +271,9 @@
     $svcName.textContent = name;
     $svcSub.textContent = phone ? (phone + " · سجّل الخدمات اللي اتعملت") : "سجّل الخدمات اللي اتعملت";
     $svcList.innerHTML = svcRows();
+    curPrices = {};
     recount();
+    loadPrices(id);
     loadPrevCounts(id);
     $svcPage.hidden = false;
     window.scrollTo(0, 0);
