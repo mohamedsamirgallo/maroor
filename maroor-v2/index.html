@@ -7,10 +7,25 @@
 <title>مكتب المرور — تسجيل الخدمات</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='6' fill='%230f6b5c'/%3E%3Cpath d='M8 5 5.5 19M16 5l2.5 14M12 6v3M12 12v2.5M12 18v1' stroke='white' stroke-width='1.6' stroke-linecap='round' fill='none'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://hrmdlhxdswdoyovbocsq.supabase.co" crossorigin>
-<link rel="stylesheet" href="fonts.css?v=202612137">
-<link rel="stylesheet" href="styles.css?v=202612137">
+<link rel="stylesheet" href="fonts.css?v=202612138">
+<link rel="stylesheet" href="styles.css?v=202612138">
 </head>
 <body>
+
+<!-- قفل الدخول -->
+<div id="gateView" class="gate-wrap">
+  <div class="gate-card">
+    <div class="gate-logo" id="gateLogo"></div>
+    <h1>مكتب المرور</h1>
+    <p class="gate-sub">ادخل بباسورد المكتب</p>
+    <label class="field" for="gatePass">الباسورد</label>
+    <input id="gatePass" type="password" autocomplete="current-password" inputmode="text" placeholder="الباسورد">
+    <div class="gate-err" id="gateErr"></div>
+    <button class="btn" id="gateBtn" type="button">دخول</button>
+  </div>
+</div>
+
+<div id="appView" class="hidden">
 
 <header class="top">
   <div class="top-inner">
@@ -19,6 +34,7 @@
       <h1 id="officeName">مكتب المرور</h1>
       <p id="tagline">تسجيل الخدمات</p>
     </div>
+    <button class="lockbtn" id="lockBtn" type="button" aria-label="قفل">قفل</button>
   </div>
 </header>
 
@@ -98,11 +114,13 @@
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-<script src="config.js?v=202612137"></script>
-<script src="icons.js?v=202612137"></script>
-<script src="common.js?v=202612137"></script>
-<script>window.MAROOR_HTML_V = "202612133";</script>
-<script src="app.js?v=202612137"></script>
+</div><!-- /appView -->
+
+<script src="config.js?v=202612138"></script>
+<script src="icons.js?v=202612138"></script>
+<script src="common.js?v=202612138"></script>
+<script>window.MAROOR_HTML_V = "202612138";</script>
+<script src="app.js?v=202612138"></script>
 <script>
 (function () {
   if (window.MAROOR_BUILD && window.MAROOR_HTML_V && window.MAROOR_BUILD !== window.MAROOR_HTML_V) {

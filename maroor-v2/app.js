@@ -1,7 +1,69 @@
 /* ===== v2: تسجيل عميل (اسم + تليفون) + تسجيل خدمات بالعدد ===== */
 (function () {
-  window.MAROOR_BUILD = "202612133";
+  window.MAROOR_BUILD = "202612138";
   var M = window.Maroor, CFG = M.cfg;
+
+  /* ---------- قفل الدخول ---------- */
+  var PASS_HASH = "0c91544f33516386fc80df82d760ab5cdd2368819583fca6d95f5367dd11d142";
+  var UNLOCK_KEY = "maroor_staff_unlock";
+  var UNLOCK_DAYS = 30;
+
+  function sha256(text) {
+    var data = new TextEncoder().encode(text);
+    return crypto.subtle.digest("SHA-256", data).then(function (buf) {
+      return [].map.call(new Uint8Array(buf), function (b) { return ("0" + b.toString(16)).slice(-2); }).join("");
+    });
+  }
+
+  function isUnlocked() {
+    try {
+      var until = Number(localStorage.getItem(UNLOCK_KEY) || 0);
+      return until > Date.now();
+    } catch (e) { return false; }
+  }
+
+  function showGate() {
+    document.getElementById("gateView").classList.remove("hidden");
+    document.getElementById("appView").classList.add("hidden");
+    var p = document.getElementById("gatePass");
+    if (p) { p.value = ""; setTimeout(function () { p.focus(); }, 120); }
+  }
+
+  function showApp() {
+    document.getElementById("gateView").classList.add("hidden");
+    document.getElementById("appView").classList.remove("hidden");
+  }
+
+  function tryUnlock() {
+    var pass = document.getElementById("gatePass").value || "";
+    var err = document.getElementById("gateErr");
+    var btn = document.getElementById("gateBtn");
+    err.textContent = "";
+    if (!pass) { err.textContent = "اكتب الباسورد"; return; }
+    btn.disabled = true;
+    sha256(pass).then(function (h) {
+      if (h !== PASS_HASH) {
+        err.textContent = "الباسورد غلط";
+        document.getElementById("gatePass").value = "";
+        return;
+      }
+      try {
+        localStorage.setItem(UNLOCK_KEY, String(Date.now() + UNLOCK_DAYS * 86400000));
+      } catch (e) {}
+      showApp();
+      start();
+    }).catch(function () { err.textContent = "مش قادر أتحقق، جرّب تاني"; })
+      .then(function () { btn.disabled = false; });
+  }
+
+  document.getElementById("gateBtn").addEventListener("click", tryUnlock);
+  document.getElementById("gatePass").addEventListener("keydown", function (e) {
+    if (e.key === "Enter") { e.preventDefault(); tryUnlock(); }
+  });
+  document.getElementById("lockBtn").addEventListener("click", function () {
+    try { localStorage.removeItem(UNLOCK_KEY); } catch (e) {}
+    location.reload();
+  });
   var PAGE = 20;
   var offset = 0, q = "", loading = false, busy = false;
   var lastSig = "", touching = 0;
@@ -249,10 +311,18 @@
     }).then(function () { $svcSave.disabled = false; $svcSaveLabel.textContent = "حفظ"; });
   });
 
-  load(true);
-  setInterval(function () {
-    if (document.hidden || q || current) return;
-    if (touching && Date.now() - touching < 1500) return;   // متلمسش القايمة وانت بتدوس
+  var started = false;
+  function start() {
+    if (started) return;
+    started = true;
     load(true);
-  }, 60000);
+    setInterval(function () {
+      if (document.hidden || q || current) return;
+      if (touching && Date.now() - touching < 1500) return;   // متلمسش القايمة وانت بتدوس
+      load(true);
+    }, 60000);
+  }
+
+  document.getElementById("gateLogo").innerHTML = window.MAROOR_ICONS.road;
+  if (isUnlocked()) { showApp(); start(); } else { showGate(); }
 })();
