@@ -477,13 +477,13 @@ body.locked{overflow:hidden}
 .svc-ico{width:36px;height:36px;flex:none;border-radius:10px;background:var(--green-soft);display:grid;place-items:center}
 .svc-ico svg{width:19px;height:19px;stroke:var(--green);fill:none;stroke-width:1.7}
 .svc-lbl{flex:1;font-weight:700;font-size:14.5px;line-height:1.35}
-.svc-qty{
+.svc-row .svc-qty{
   width:76px;flex:none;text-align:center;font-weight:800;font-size:18px;
   padding:9px 6px;border:1.5px solid var(--line);border-radius:12px;background:#fff;color:var(--ink);
   -moz-appearance:textfield;
 }
-.svc-qty::-webkit-outer-spin-button,.svc-qty::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
-.svc-qty:focus{outline:none;border-color:var(--green);box-shadow:0 0 0 3px var(--green-soft)}
+.svc-row .svc-qty::-webkit-outer-spin-button,.svc-row .svc-qty::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+.svc-row .svc-qty:focus{outline:none;border-color:var(--green);box-shadow:0 0 0 3px var(--green-soft)}
 .svc-sum{
   display:flex;justify-content:space-between;align-items:center;margin-top:12px;
   padding:11px 14px;background:var(--green-soft);border-radius:12px;
