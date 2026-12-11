@@ -804,7 +804,11 @@
     if (!accClient || !accClient.name) return Promise.resolve();
     var nm = accClient.name;
     return api("/rest/v1/rpc/maroor_admin_client", { method: "POST", body: { p_name: nm } })
-      .then(function (d) { accClient = d || {}; renderAccount(); return loadDashboard(); });
+      .then(function (d) {
+        accClient = d || {};
+        renderAccount();
+        return Promise.all([loadDashboard(), loadAccounts(true)]);
+      });
   }
 
   function payPreview(tx) {
