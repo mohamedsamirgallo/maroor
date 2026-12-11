@@ -529,6 +529,10 @@
     return api("/rest/v1/rpc/maroor_admin_export_all", { method: "POST", body: {} })
       .then(function (p) {
         accAll = p || {};
+        // «مستحق على العملاء» = مجموع أرصدة العملاء زي ما هي في القايمة (بما فيها الحساب القديم)
+        var all = buildAccRows(accAll, "");
+        var total = all.reduce(function (a, c) { return a + Number(c.balance || 0); }, 0);
+        if ($("statDue")) $("statDue").textContent = money(total);
         var rows = buildAccRows(accAll, accState.q);
         box.innerHTML = "";
         if (!rows.length) {
