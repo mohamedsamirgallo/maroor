@@ -660,8 +660,9 @@
       var order = CFG.services.map(function (x) { return x.id; });
       var parts = Object.keys(by).sort(function (a, b) { return order.indexOf(a) - order.indexOf(b); })
         .map(function (k) { return svcLabel(k) + (by[k] > 1 ? " ×" + by[k] : ""); });
+      // سطر الخدمات بس — الزيادة والخصم ليهم سطور لوحدهم تحت (كانوا بيتحسبوا مرتين)
       rows.push({ ts: v.created_at, label: parts.join(" + "), note: "",
-        owed: Number(v.total || 0) + Number(v.extra || 0) - Number(v.disc || 0), paid: 0, vid: v.id });
+        owed: Number(v.total || 0), paid: 0, vid: v.id });
     });
     (d.payments || []).forEach(function (p) {
       if (p.kind === "payment") rows.push({ ts: p.created_at, label: "دفعة", note: p.note || "", owed: 0, paid: Number(p.amount), pid: p.id });
